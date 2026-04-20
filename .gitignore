@@ -1,0 +1,45 @@
+﻿# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Node / frontend
+**/node_modules/
+**/.next/
+**/dist/
+**/*.tsbuildinfo
+
+# Python
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local env / secrets
+**/.env
+**/.env.*
+**/*.local.json
+**/.workbuddy/
+
+# Logs / temp
+*.log
+_tmp*.ps1
+_tmp*.py
+
+# Local data / generated artifacts / spreadsheet templates
+原始数据/
+生成文件/
+美式报表转换/
+workbuddy code/
+*.xls
+*.xlsx
+*.csv
+*.tsv
+~$*.xls
+~$*.xlsx
+
+# Ad-hoc local assets
+_u8_3_copy.xlsx
+11c5198a6d0a2fa55dcc2d4c55f37f5c.jpg
+项目编程原则.md
