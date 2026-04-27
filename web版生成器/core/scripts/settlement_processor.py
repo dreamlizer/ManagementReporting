@@ -4,59 +4,51 @@
 """
 import pandas as pd
 import openpyxl
+import os
 from pathlib import Path
 from openpyxl.utils import column_index_from_string
 from openpyxl.styles import Font
+from rule_constants import (
+    NON_OPERATING_SETTLEMENT_COLS,
+    PAYROLL_BIZ_DEPT_MAPPING_BY_COL,
+    PAYROLL_KEY_BONUS_CURRENT,
+    PAYROLL_FUNC_DEPT_MAPPING_BY_COL,
+    PAYROLL_KEY_BASE,
+    PAYROLL_KEY_COMMISSION,
+    PAYROLL_KEY_LABOR_PROTECTION,
+    PAYROLL_KEY_LABOR_SERVICE,
+    PAYROLL_KEY_LAYOFF,
+    PAYROLL_KEY_PROJECT,
+    PAYROLL_KEY_RECRUITMENT,
+    PAYROLL_KEY_REWARD,
+    PAYROLL_KEY_SERVICE_PAY,
+    PAYROLL_KEY_SERVICE_PAY_ALT,
+    PAYROLL_KEY_SERVICE_SB,
+    PAYROLL_KEY_SERVICE_SB_ALT,
+    PAYROLL_KEY_TAX_OTHER,
+    PAYROLL_KEY_TRAINING,
+    PAYROLL_KEY_UNION,
+    PAYROLL_KEY_WELFARE,
+    PAYROLL_ROW_LABELS,
+    PAYROLL_SB_KEYS,
+    PAYROLL_TARGET_COLS,
+    PAYROLL_WRITE_ROWS,
+    REVENUE_BIZ_LEVEL_COL_BY_SHEET,
+    REVENUE_ROW_MAPPING,
+    REVENUE_SOURCE_SHEETS,
+    canonical_revenue_sheet_name,
+    normalize_revenue_biz_type,
+    revenue_metric_map_for_month,
+    U8_WRITE_ROWS,
+)
 
 BASE_DIR   = Path(r"W:/盛拓工作/财务数据自动化")
 TEMPLATE   = BASE_DIR / "模版文件" / "决算模版-部门明细.xlsx"
 OUTPUT_DIR = BASE_DIR / "决算报表" / "2026年"
-NON_OPERATING_SETTLEMENT_COLS = {"AA", "AC", "AF", "AH"}
-# U8写入口径：Workbuddy筛选后的“运营体+取数科目”需要落到这些模板行。
-U8_WRITE_ROWS = list(range(15, 19)) + [33] + list(range(36, 55)) + [58, 59]
 REPORT_FONT_NAME = "Microsoft YaHei"
 REPORT_NUM_FONT_NAME = "Times New Roman"
 REPORT_NUM_FMT = '#,##0.00;[Red](#,##0.00);"-"'
-PAYROLL_WRITE_ROWS = [26, 27, 28, 29, 31]
-PAYROLL_ROW_LABELS = {
-    26: "提成",
-    27: "工资",
-    28: "裁撤成本",
-    29: "社保",
-    31: "奖惩基金",
-}
-PAYROLL_BIZ_DEPT_MAPPING = {
-    "E": ("泡泡网", ["泡泡网-编辑部", "泡泡网-销售部"]),
-    "I": ("IT168", ["IT168网站-编辑部", "IT168网站-销售部", "爱极客事业部"]),
-    "J": ("流量事业部", ["流量事业部"]),
-    "R": ("MCN业务部", ["MCN业务部"]),
-    "V": ("UX", ["新媒体营销部-编辑运营部", "新媒体营销部-销售部"]),
-    "Z": ("ITPUB", ["IT企业事业部-编辑运营部", "IT企业事业部-管理部", "IT企业事业部-销售部", "IT企业事业部-技术部"]),
-}
-PAYROLL_FUNC_DEPT_MAPPING = {
-    "AA": ("人力行政部", "人力行政部"),
-    "AC": ("财法部", "财法部"),
-    "AF": ("总裁室", "总裁室"),
-    "AH": ("技术部", "技术部"),
-}
-PAYROLL_KEY_BASE = "求和项:当月基本工资汇总"
-PAYROLL_KEY_SERVICE_PAY = "求和项:服务费（发薪）"
-PAYROLL_KEY_SERVICE_PAY_ALT = "求和项:服务费(发薪）"
-PAYROLL_KEY_TAX_OTHER = "求和项:税前其他"
-PAYROLL_KEY_REWARD = "求和项:绩效奖金"
-PAYROLL_KEY_PROJECT = "求和项:项目奖金"
-PAYROLL_KEY_COMMISSION = "求和项:提成"
-PAYROLL_KEY_LAYOFF = "求和项:离职补偿（不扣税）"
-PAYROLL_KEY_SERVICE_SB = "求和项:服务费（社保）"
-PAYROLL_KEY_SERVICE_SB_ALT = "求和项:服务费(社保）"
-PAYROLL_SB_KEYS = [
-    "求和项:养老企业",
-    "求和项:失业企业",
-    "求和项:工伤企业",
-    "求和项:医疗企业",
-    "求和项:住房公积金企业",
-    "求和项:管理服务费",
-]
+DEBUG_LOG = os.environ.get("ST_REPORT_DEBUG") == "1"
 
 
 def unique_path(path):
@@ -157,19 +149,7 @@ def apply_dark_row_style(ws, row, start_col, end_col, *, border, fill, text_cols
 
 
 def get_revenue_metric_map(month):
-    if month <= 2:
-        publish_metric = f"发布额{month}月"
-    elif month == 3:
-        publish_metric = "发布额3月"
-    else:
-        publish_metric = "发布额合计"
-    return {
-        6: publish_metric,
-        9: "返点",
-        10: "成本1",
-        11: "成本2",
-        12: "成本3",
-    }
+    return revenue_metric_map_for_month(month)
 
 
 def aggregate_payroll_by_target(payroll_raw):
@@ -181,7 +161,7 @@ def aggregate_payroll_by_target(payroll_raw):
     """
     target_data = {
         col: {label: 0.0 for label in PAYROLL_ROW_LABELS.values()}
-        for col in list(PAYROLL_BIZ_DEPT_MAPPING.keys()) + list(PAYROLL_FUNC_DEPT_MAPPING.keys())
+        for col in PAYROLL_TARGET_COLS
     }
     used_depts = set()
 
@@ -203,12 +183,24 @@ def aggregate_payroll_by_target(payroll_raw):
             metrics["奖惩基金"] += safe_num(data.get(PAYROLL_KEY_PROJECT, 0))
         return metrics
 
-    for target_col, (_, dept_list) in PAYROLL_BIZ_DEPT_MAPPING.items():
+    for target_col, (_, dept_list) in PAYROLL_BIZ_DEPT_MAPPING_BY_COL.items():
         target_data[target_col] = collect_metrics(dept_list)
-    for target_col, (_, dept_name) in PAYROLL_FUNC_DEPT_MAPPING.items():
+    for target_col, (_, dept_name) in PAYROLL_FUNC_DEPT_MAPPING_BY_COL.items():
         target_data[target_col] = collect_metrics([dept_name])
 
     return target_data, used_depts
+
+
+def summarize_payroll_target_data(target_data):
+    return {
+        label: sum(safe_num(metrics.get(label, 0)) for metrics in target_data.values())
+        for label in PAYROLL_ROW_LABELS.values()
+    }
+
+
+def payroll_totals_by_metric(payroll_raw):
+    target_data, _ = aggregate_payroll_by_target(payroll_raw)
+    return summarize_payroll_target_data(target_data)
 
 
 def build_revenue_intermediate_sheet(
@@ -668,7 +660,7 @@ def build_payroll_intermediate_sheet(
     stripe_fill = PatternFill("solid", fgColor="FAFCFE")
 
     target_data, used_depts = aggregate_payroll_by_target(payroll_raw)
-    ordered_targets = list(PAYROLL_BIZ_DEPT_MAPPING.items()) + list(PAYROLL_FUNC_DEPT_MAPPING.items())
+    ordered_targets = list(PAYROLL_BIZ_DEPT_MAPPING_BY_COL.items()) + list(PAYROLL_FUNC_DEPT_MAPPING_BY_COL.items())
     target_cols = [col for col, _ in ordered_targets]
 
     total_col = 3 + len(target_cols)
@@ -1035,13 +1027,11 @@ def build_check_sheet(
         cell.border = border
 
     payroll_target_data, _ = aggregate_payroll_by_target(payroll_raw)
-    payroll_source_by_row = {}
-    for row_num in PAYROLL_WRITE_ROWS:
-        metric_name = PAYROLL_ROW_LABELS[row_num]
-        payroll_source_by_row[row_num] = sum(
-            safe_num(metrics.get(metric_name, 0))
-            for metrics in payroll_target_data.values()
-        )
+    payroll_source_by_metric = summarize_payroll_target_data(payroll_target_data)
+    payroll_source_by_row = {
+        row_num: payroll_source_by_metric[PAYROLL_ROW_LABELS[row_num]]
+        for row_num in PAYROLL_WRITE_ROWS
+    }
     payroll_start_row = payroll_header_row + 1
     payroll_cur = payroll_start_row
     payroll_mid_sheet = None
@@ -1078,105 +1068,6 @@ def build_check_sheet(
     apply_numeric_font_range(ws, (3, 4, 5), sum_row, sum_row, bold=True, color="FFFFFF", underline="singleAccounting")
     apply_numeric_font_range(ws, (3, 4, 5), total_row, total_row, bold=True, color="FFFFFF", underline="doubleAccounting")
     apply_numeric_font_range(ws, (3, 4, 5), payroll_start_row, payroll_cur - 1)
-# ============================================================
-BUSINESS_TYPE_TO_COL = {
-    "媒体业务":   "B",
-    "代运营业务": "C",
-    "账号代运营": "C",
-    "KOC/KOL业务": "D",
-    "KOL业务":    "D",
-    "KOC业务":    "D",
-    "品牌":        "T",
-    "新媒体营销":   "T",
-    "电商":        "T",
-    "传统广告":    "W",
-    "培训业务":    "Y",
-    "大会":        "X",
-    "企业级":      "W",
-}
-
-
-# ============================================================
-# 决算模板中发布额/合同成本/返点 的数据来源映射
-# 严格按模版列布局：
-#   泡泡网：B列=媒体业务, C列=账号代运营, D列=KOL/KOC业务
-#   IT168：F列=媒体业务, G列=账号代运营, H列=KOL/KOC业务
-#   UX：T列=品牌, U列=自媒体
-#   传统/大会/培训：W/X/Y列
-# ============================================================
-REVENUE_ROW_MAPPING = {
-    6:  {  # 发布额
-        # 泡泡网 - B/C/D列
-        "B": ("泡泡网", "媒体业务"),
-        "C": ("泡泡网", "账号代运营"),
-        "D": ("泡泡网", "KOC/KOL业务"),
-        # IT168 - F/G/H列
-        "F": ("IT168", "媒体业务"),
-        "G": ("IT168", "账号代运营"),
-        "H": ("IT168", "KOC/KOL业务"),
-        # UX - T/U列
-        "T": ("UX", "品牌"),
-        "U": ("UX", "自媒体"),
-        # ITPUB(传统/大会/培训) - W/X/Y列
-        "W": ("ITPUB", "传统"),
-        "X": ("ITPUB", "大会"),
-        "Y": ("ITPUB", "培训"),
-    },
-    9:  {  # 返点
-        "B": ("泡泡网", "媒体业务"),
-        "C": ("泡泡网", "账号代运营"),
-        "D": ("泡泡网", "KOC/KOL业务"),
-        "F": ("IT168", "媒体业务"),
-        "G": ("IT168", "账号代运营"),
-        "H": ("IT168", "KOC/KOL业务"),
-        "T": ("UX", "品牌"),
-        "U": ("UX", "自媒体"),
-        "W": ("ITPUB", "传统"),
-        "X": ("ITPUB", "大会"),
-        "Y": ("ITPUB", "培训"),
-    },
-    10: {  # 合同成本1
-        "B": ("泡泡网", "媒体业务"),
-        "C": ("泡泡网", "账号代运营"),
-        "D": ("泡泡网", "KOC/KOL业务"),
-        "F": ("IT168", "媒体业务"),
-        "G": ("IT168", "账号代运营"),
-        "H": ("IT168", "KOC/KOL业务"),
-        "T": ("UX", "品牌"),
-        "U": ("UX", "自媒体"),
-        "W": ("ITPUB", "传统"),
-        "X": ("ITPUB", "大会"),
-        "Y": ("ITPUB", "培训"),
-    },
-    11: {  # 合同成本2
-        "B": ("泡泡网", "媒体业务"),
-        "C": ("泡泡网", "账号代运营"),
-        "D": ("泡泡网", "KOC/KOL业务"),
-        "F": ("IT168", "媒体业务"),
-        "G": ("IT168", "账号代运营"),
-        "H": ("IT168", "KOC/KOL业务"),
-        "T": ("UX", "品牌"),
-        "U": ("UX", "自媒体"),
-        "W": ("ITPUB", "传统"),
-        "X": ("ITPUB", "大会"),
-        "Y": ("ITPUB", "培训"),
-    },
-    12: {  # 合同成本3
-        "B": ("泡泡网", "媒体业务"),
-        "C": ("泡泡网", "账号代运营"),
-        "D": ("泡泡网", "KOC/KOL业务"),
-        "F": ("IT168", "媒体业务"),
-        "G": ("IT168", "账号代运营"),
-        "H": ("IT168", "KOC/KOL业务"),
-        "T": ("UX", "品牌"),
-        "U": ("UX", "自媒体"),
-        "W": ("ITPUB", "传统"),
-        "X": ("ITPUB", "大会"),
-        "Y": ("ITPUB", "培训"),
-    },
-}
-
-
 # ============================================================
 # 决算科目名 → 决算模板行号
 # ============================================================
@@ -1216,18 +1107,6 @@ ACCOUNT_TO_ROW = {
     "专项活动费":   37,
 }
 
-
-# ============================================================
-# 业务类型名称标准化
-# ============================================================
-def normalize_biz_type(raw_type):
-    t = str(raw_type).strip()
-    for key in BUSINESS_TYPE_TO_COL:
-        if key in t or t in key:
-            return key
-    return None
-
-
 # ============================================================
 # 发布额成本数据提取（按月）
 # ============================================================
@@ -1245,20 +1124,23 @@ def extract_monthly_revenue(revenue_raw, year, month):
     xls = pd.ExcelFile(str(fname))
     result = {}
 
-    # 发布额列: col14=1月, col15=2月（从0开始索引）
-    revenue_col_idx = 14  # 1月发布额
-    if month >= 2:
-        revenue_col_idx = 15  # 2月发布额
+    revenue_col_idx = {1: 12, 2: 13, 3: 14}.get(month, 15)
+    publish_metric = revenue_metric_map_for_month(month)[6]
 
-    for sheet_name in xls.sheet_names:
-        df = pd.read_excel(xls, sheet_name=sheet_name, header=None)
+    for raw_sheet_name in xls.sheet_names:
+        sheet_name = canonical_revenue_sheet_name(raw_sheet_name)
+        if sheet_name not in REVENUE_SOURCE_SHEETS:
+            continue
+
+        df = pd.read_excel(xls, sheet_name=raw_sheet_name, header=None)
+        biz_col = REVENUE_BIZ_LEVEL_COL_BY_SHEET.get(sheet_name, 1)
 
         # 合同明细区域：从Row1开始，到"合计"/"级别1"行之前
         in_detail = False
         for i in range(len(df)):
             row = df.iloc[i]
             v0 = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ""
-            v1 = str(row.iloc[1]) if pd.notna(row.iloc[1]) else ""
+            v1 = str(row.iloc[biz_col]) if biz_col < len(row) and pd.notna(row.iloc[biz_col]) else ""
 
             if v0 == '合同号':
                 in_detail = True
@@ -1270,17 +1152,17 @@ def extract_monthly_revenue(revenue_raw, year, month):
             if not v0 or v0 == 'nan':
                 continue
 
-            biz_type = normalize_biz_type(v1)
-            if biz_type is None:
+            biz_type = normalize_revenue_biz_type(sheet_name, v1)
+            if not biz_type:
                 continue
 
             # 提取各指标
             metrics = {
-                "发布额合计": revenue_col_idx,
-                "成本1":      17,
-                "成本2":      18,
-                "成本3":      19,
-                "返点":       20,
+                publish_metric: revenue_col_idx,
+                "成本1":      16,
+                "成本2":      17,
+                "成本3":      18,
+                "返点":       19,
             }
             for metric_name, col_idx in metrics.items():
                 if col_idx < len(row) and pd.notna(row.iloc[col_idx]):
@@ -1326,31 +1208,26 @@ def extract_payroll_expenses(payroll_raw):
     
     for dept, data in payroll_raw.items():
         # 工资 = 基本工资 + 绩效奖金 + 项目奖金
-        result["工资"] += (data.get("求和项:当月基本工资汇总", 0) or 0)
-        result["工资"] += (data.get("求和项:绩效奖金", 0) or 0)
-        result["工资"] += (data.get("求和项:项目奖金", 0) or 0)
+        result["工资"] += (data.get(PAYROLL_KEY_BASE, 0) or 0)
+        result["工资"] += (data.get(PAYROLL_KEY_REWARD, 0) or 0)
+        result["工资"] += (data.get(PAYROLL_KEY_PROJECT, 0) or 0)
         
         # 社保 = 养老 + 失业 + 工伤 + 医疗 + 住房公积金 + 管理服务费
-        result["社保"] += (data.get("求和项:养老企业", 0) or 0)
-        result["社保"] += (data.get("求和项:失业企业", 0) or 0)
-        result["社保"] += (data.get("求和项:工伤企业", 0) or 0)
-        result["社保"] += (data.get("求和项:医疗企业", 0) or 0)
-        result["社保"] += (data.get("求和项:住房公积金企业", 0) or 0)
-        result["社保"] += (data.get("求和项:管理服务费", 0) or 0)
+        result["社保"] += sum((data.get(key, 0) or 0) for key in PAYROLL_SB_KEYS)
         
         # 提成
-        result["提成"] += (data.get("求和项:提成", 0) or 0)
+        result["提成"] += (data.get(PAYROLL_KEY_COMMISSION, 0) or 0)
         
         # 奖金（应发工资）
-        result["奖金"] += (data.get("求和项:本月应发工资", 0) or 0)
+        result["奖金"] += (data.get(PAYROLL_KEY_BONUS_CURRENT, 0) or 0)
         
         # 福利费、培训费等（如果有）
-        result["福利费"] += (data.get("求和项:福利费", 0) or 0)
-        result["培训费"] += (data.get("求和项:培训费", 0) or 0)
-        result["工会费"] += (data.get("求和项:工会费", 0) or 0)
-        result["劳动保护费"] += (data.get("求和项:劳动保护费", 0) or 0)
-        result["劳务费"] += (data.get("求和项:劳务费", 0) or 0)
-        result["招聘费"] += (data.get("求和项:招聘费", 0) or 0)
+        result["福利费"] += (data.get(PAYROLL_KEY_WELFARE, 0) or 0)
+        result["培训费"] += (data.get(PAYROLL_KEY_TRAINING, 0) or 0)
+        result["工会费"] += (data.get(PAYROLL_KEY_UNION, 0) or 0)
+        result["劳动保护费"] += (data.get(PAYROLL_KEY_LABOR_PROTECTION, 0) or 0)
+        result["劳务费"] += (data.get(PAYROLL_KEY_LABOR_SERVICE, 0) or 0)
+        result["招聘费"] += (data.get(PAYROLL_KEY_RECRUITMENT, 0) or 0)
     
     return result
 
@@ -1459,7 +1336,7 @@ def fill_template(
         for col_letter, (sheet, biz_type) in col_mapping.items():
             col_idx = openpyxl.utils.column_index_from_string(col_letter)
             val = monthly_revenue.get((sheet, biz_type, metric), 0) or 0
-            if val != 0 and row_num == 6:
+            if DEBUG_LOG and val != 0 and row_num == 6:
                 print(f"[DEBUG] 填入 {sheet}-{biz_type}-{metric}: {val} -> {col_letter}{row_num}")
             ws.cell(row=row_num, column=col_idx, value=revenue_mid_formula(col_letter, row_num))
     # 2. 费用数据填充

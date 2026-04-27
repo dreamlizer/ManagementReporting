@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List
 
 import openpyxl
+import pandas as pd
 from openpyxl.utils import column_index_from_string
 try:
     import yaml  # type: ignore
@@ -21,45 +22,28 @@ from data_loader import (
     read_excel_sheet_via_ado,
 )
 from monthly_generator import run_monthly_settlement
-from settlement_processor import ACCOUNT_TO_ROW, REVENUE_ROW_MAPPING
-
-
-PAYROLL_BUSINESS_COLS = ["E", "I", "J", "R", "V", "Z"]
-PAYROLL_FUNCTION_COLS = ["AA", "AC", "AF", "AH"]
-PAYROLL_WRITE_COLS = PAYROLL_BUSINESS_COLS + PAYROLL_FUNCTION_COLS
-
-PAYROLL_KEY_BASE = "\u6c42\u548c\u9879:\u5f53\u6708\u57fa\u672c\u5de5\u8d44\u6c47\u603b"
-PAYROLL_KEY_SERVICE_PAY = "\u6c42\u548c\u9879:\u670d\u52a1\u8d39\uff08\u53d1\u85aa\uff09"
-PAYROLL_KEY_TAX_OTHER = "\u6c42\u548c\u9879:\u7a0e\u524d\u5176\u4ed6"
-PAYROLL_KEY_SERVICE_SB = "\u6c42\u548c\u9879:\u670d\u52a1\u8d39\uff08\u793e\u4fdd\uff09"
-PAYROLL_ALT_KEY_SERVICE_PAY = "\u6c42\u548c\u9879:\u670d\u52a1\u8d39(\u53d1\u85aa\uff09"
-PAYROLL_ALT_KEY_SERVICE_SB = "\u6c42\u548c\u9879:\u670d\u52a1\u8d39(\u793e\u4fdd\uff09"
-PAYROLL_SB_KEYS = [
-    "\u6c42\u548c\u9879:\u517b\u8001\u4f01\u4e1a",
-    "\u6c42\u548c\u9879:\u5931\u4e1a\u4f01\u4e1a",
-    "\u6c42\u548c\u9879:\u5de5\u4f24\u4f01\u4e1a",
-    "\u6c42\u548c\u9879:\u533b\u7597\u4f01\u4e1a",
-    "\u6c42\u548c\u9879:\u4f4f\u623f\u516c\u79ef\u91d1\u4f01\u4e1a",
-    "\u6c42\u548c\u9879:\u7ba1\u7406\u670d\u52a1\u8d39",
-]
-
-PAYROLL_BIZ_DEPT_MAPPING = {
-    "\u6ce1\u6ce1\u7f51": ["\u6ce1\u6ce1\u7f51-\u7f16\u8f91\u90e8", "\u6ce1\u6ce1\u7f51-\u9500\u552e\u90e8"],
-    "IT168": ["IT168\u7f51\u7ad9-\u7f16\u8f91\u90e8", "IT168\u7f51\u7ad9-\u9500\u552e\u90e8", "\u7231\u6781\u5ba2\u4e8b\u4e1a\u90e8"],
-    "\u6d41\u91cf\u4e8b\u4e1a\u90e8": ["\u6d41\u91cf\u4e8b\u4e1a\u90e8"],
-    "MCN\u4e1a\u52a1\u90e8": ["MCN\u4e1a\u52a1\u90e8"],
-    "UX": ["\u65b0\u5a92\u4f53\u8425\u9500\u90e8-\u7f16\u8f91\u8fd0\u8425\u90e8", "\u65b0\u5a92\u4f53\u8425\u9500\u90e8-\u9500\u552e\u90e8"],
-    "ITPUB": [
-        "IT\u4f01\u4e1a\u4e8b\u4e1a\u90e8-\u7f16\u8f91\u8fd0\u8425\u90e8",
-        "IT\u4f01\u4e1a\u4e8b\u4e1a\u90e8-\u7ba1\u7406\u90e8",
-        "IT\u4f01\u4e1a\u4e8b\u4e1a\u90e8-\u9500\u552e\u90e8",
-        "IT\u4f01\u4e1a\u4e8b\u4e1a\u90e8-\u6280\u672f\u90e8",
-    ],
-}
-
-PAYROLL_FUNC_DEPTS = ["\u4eba\u529b\u884c\u653f\u90e8", "\u8d22\u6cd5\u90e8", "\u603b\u88c1\u5ba4", "\u6280\u672f\u90e8"]
-U8_VALID_ROWS = set(list(range(15, 19)) + [33] + list(range(36, 55)) + [58, 59])
-NON_OPERATING_SETTLEMENT_COLS = {"AA", "AC", "AF", "AH"}
+from settlement_processor import ACCOUNT_TO_ROW, payroll_totals_by_metric
+from rule_constants import (
+    NON_OPERATING_SETTLEMENT_COLS,
+    PAYROLL_TARGET_COLS,
+    REVENUE_BUSINESS_GROUPS,
+    REVENUE_ROW_MAPPING,
+    REVENUE_SOURCE_SHEETS,
+    canonical_revenue_sheet_name,
+    revenue_publish_metric_for_month,
+    U8_VALID_ROWS,
+)
+from revenue_structure import (
+    RevenueStructureError,
+    detect_revenue_columns,
+    is_revenue_total_row,
+    revenue_publish_for_month,
+    revenue_values_from_row,
+)
+from u8_rules import (
+    dedupe_parent_child_dept_columns as shared_dedupe_parent_child_dept_columns,
+    parse_u8_dept_code as shared_parse_u8_dept_code,
+)
 
 
 def load_entity_mapping_config(entity_mapping_file: str) -> Dict[str, object]:
@@ -117,6 +101,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-recalc", action="store_true")
     parser.add_argument("--summary-json", action="store_true")
+    parser.add_argument("--summary-output")
     return parser.parse_args()
 
 
@@ -130,19 +115,8 @@ def safe_num(value: object) -> float:
     return float(value) if isinstance(value, (int, float)) else 0.0
 
 
-def first_key_num(data: Dict[str, float], keys: Iterable[str]) -> float:
-    for key in keys:
-        if key in data:
-            return safe_num(data.get(key, 0))
-    return 0.0
-
-
 def month_revenue_metric(month: int) -> str:
-    if month <= 2:
-        return f"\u53d1\u5e03\u989d{month}\u6708"
-    if month == 3:
-        return "\u53d1\u5e03\u989d3\u6708"
-    return "\u53d1\u5e03\u989d\u5408\u8ba1"
+    return revenue_publish_metric_for_month(month)
 
 
 def sum_row_columns(ws: openpyxl.worksheet.worksheet.Worksheet, row: int, cols: Iterable[str]) -> float:
@@ -160,23 +134,7 @@ def unique_settlement_cols(entity_mapping_file: str) -> List[str]:
 
 
 def payroll_source_totals(payroll_raw: Dict[str, Dict[str, float]]) -> Dict[str, float]:
-    result = {"\u63d0\u6210": 0.0, "\u5de5\u8d44": 0.0, "\u88c1\u64a4\u6210\u672c": 0.0, "\u793e\u4fdd": 0.0, "\u5956\u60e9\u57fa\u91d1": 0.0}
-    # Align with fill_template write logic: business mapped depts + function depts only.
-    group_list = list(PAYROLL_BIZ_DEPT_MAPPING.values()) + [[d] for d in PAYROLL_FUNC_DEPTS]
-    for dept_group in group_list:
-        for dept_name, data in payroll_raw.items():
-            if dept_name not in dept_group:
-                continue
-            result["\u63d0\u6210"] += safe_num(data.get("\u6c42\u548c\u9879:\u63d0\u6210", 0))
-            result["\u5de5\u8d44"] += safe_num(data.get(PAYROLL_KEY_BASE, 0))
-            result["\u5de5\u8d44"] += first_key_num(data, [PAYROLL_KEY_SERVICE_PAY, PAYROLL_ALT_KEY_SERVICE_PAY])
-            result["\u5de5\u8d44"] += safe_num(data.get(PAYROLL_KEY_TAX_OTHER, 0))
-            result["\u88c1\u64a4\u6210\u672c"] += safe_num(data.get("\u6c42\u548c\u9879:\u79bb\u804c\u8865\u507f\uff08\u4e0d\u6263\u7a0e\uff09", 0))
-            result["\u793e\u4fdd"] += sum(safe_num(data.get(k, 0)) for k in PAYROLL_SB_KEYS)
-            result["\u793e\u4fdd"] += first_key_num(data, [PAYROLL_KEY_SERVICE_SB, PAYROLL_ALT_KEY_SERVICE_SB])
-            result["\u5956\u60e9\u57fa\u91d1"] += safe_num(data.get("\u6c42\u548c\u9879:\u7ee9\u6548\u5956\u91d1", 0))
-            result["\u5956\u60e9\u57fa\u91d1"] += safe_num(data.get("\u6c42\u548c\u9879:\u9879\u76ee\u5956\u91d1", 0))
-    return result
+    return payroll_totals_by_metric(payroll_raw)
 
 
 def u8_source_totals(
@@ -304,14 +262,7 @@ def detect_sheet_control_total(
 
 
 def parse_u8_dept_code(value: object) -> str:
-    text = str(value or "").strip()
-    if not text or text.lower() == "nan":
-        return ""
-    # examples: "19 IT168网站金额", "1901 IT168网站-编辑部金额", "0201 ..."
-    token = text.split(" ", 1)[0].strip()
-    if token.isdigit():
-        return token
-    return ""
+    return shared_parse_u8_dept_code(value)
 
 
 def dept_col_infos(
@@ -339,19 +290,13 @@ def dept_col_infos(
             }
         )
 
-    # Parent-child dedupe:
-    # if both 2-digit parent and 4-digit child exist (same 2-digit prefix), only keep parent.
-    parent2_codes = {
-        str(item["code"])
-        for item in raw_infos
-        if len(str(item["code"])) == 2 and str(item["code"]).isdigit()
-    }
+    selected_columns = shared_dedupe_parent_child_dept_columns(
+        {int(item["col"]): str(item["deptName"]) for item in raw_infos}
+    )
     selected_infos: List[Dict[str, object]] = []
     for item in raw_infos:
-        code = str(item["code"])
-        if len(code) == 4 and code[:2] in parent2_codes:
-            continue
-        selected_infos.append(item)
+        if int(item["col"]) in selected_columns:
+            selected_infos.append(item)
     return selected_infos
 
 
@@ -455,6 +400,16 @@ def u8_control_vs_mapped_totals(
         diff_control_vs_mapped = bucket_total - source_control_total
         diff_mapped_vs_target = target_u8_total - source_mapped_total
         diff_control_vs_target = target_u8_total - source_control_total
+        target_operating_pick_total = target_u8_total
+        target_operating_non_pick_total = operating_non_pick_total
+        target_non_operating_pick_total = non_operating_pick_total
+        target_non_operating_non_pick_total = non_operating_non_pick_total
+        target_bucket_total = (
+            target_operating_pick_total
+            + target_operating_non_pick_total
+            + target_non_operating_pick_total
+            + target_non_operating_non_pick_total
+        )
 
         return {
             "sourceControlTotal": source_control_total,
@@ -465,7 +420,17 @@ def u8_control_vs_mapped_totals(
             "nonOperatingPickTotal": non_operating_pick_total,
             "nonOperatingNonPickTotal": non_operating_non_pick_total,
             "bucketTotal": bucket_total,
+            "targetOperatingPickTotal": target_operating_pick_total,
+            "targetOperatingNonPickTotal": target_operating_non_pick_total,
+            "targetNonOperatingPickTotal": target_non_operating_pick_total,
+            "targetNonOperatingNonPickTotal": target_non_operating_non_pick_total,
+            "targetBucketTotal": target_bucket_total,
             "targetWrittenTotal": target_u8_total,
+            "diffOperatingPick": target_operating_pick_total - operating_pick_total,
+            "diffOperatingNonPick": target_operating_non_pick_total - operating_non_pick_total,
+            "diffNonOperatingPick": target_non_operating_pick_total - non_operating_pick_total,
+            "diffNonOperatingNonPick": target_non_operating_non_pick_total - non_operating_non_pick_total,
+            "diffBucketTotal": target_bucket_total - bucket_total,
             "diffControlVsMapped": diff_control_vs_mapped,
             "diffMappedVsTarget": diff_mapped_vs_target,
             "diffControlVsTarget": diff_control_vs_target,
@@ -501,53 +466,37 @@ def revenue_source_totals(year: int, month: int, revenue_file: str) -> Dict[str,
     }
 
 def revenue_bottom_publish_total(month: int, revenue_file: str) -> float:
-    # In raw workbook, the summary row is usually where A列 == 合计/小计 and P列有总发布额。
-    month_col = 12 + month if month <= 3 else 16  # M/N/O for 1/2/3 month, else P(total)
     revenue_path = Path(revenue_file)
-
     if revenue_path.suffix.lower() == ".xls":
-        total = 0.0
-        for sheet_name in list_excel_sheets_via_ado(revenue_path):
-            df = read_excel_sheet_via_ado(revenue_path, sheet_name)
-            picked = False
-            for _, row in df.iterrows():
-                a_val = str(row.iloc[0] or "").strip() if len(row) > 0 else ""
-                if a_val not in ("合计", "小计"):
-                    continue
-                p_total = safe_num(row.iloc[15]) if len(row) > 15 else 0.0
-                month_value = safe_num(row.iloc[month_col - 1]) if len(row) > (month_col - 1) else 0.0
-                if p_total == 0 and month_value == 0:
-                    continue
-                total += month_value
-                picked = True
-                break
-            if not picked:
-                # If no clear 合计 row is found, keep it neutral (0) and let diff expose anomalies.
-                continue
-        return total
+        sheet_items = [(sheet_name, read_excel_sheet_via_ado(revenue_path, sheet_name)) for sheet_name in list_excel_sheets_via_ado(revenue_path)]
+    else:
+        xls = pd.ExcelFile(str(revenue_path))
+        sheet_items = [(sheet_name, pd.read_excel(xls, sheet_name=sheet_name, header=None)) for sheet_name in xls.sheet_names]
 
-    wb = openpyxl.load_workbook(revenue_file, data_only=True)
-    try:
-        total = 0.0
-        for ws in wb.worksheets:
-            picked = False
-            for row in range(1, ws.max_row + 1):
-                a_val = str(ws.cell(row=row, column=1).value or "").strip()
-                if a_val not in ("合计", "小计"):
-                    continue
-                p_total = safe_num(ws.cell(row=row, column=16).value)
-                month_value = safe_num(ws.cell(row=row, column=month_col).value)
-                if p_total == 0 and month_value == 0:
-                    continue
-                total += month_value
-                picked = True
-                break
-            if not picked:
-                # If no clear 合计 row is found, keep it neutral (0) and let diff expose anomalies.
+    total = 0.0
+    processed_sheets = 0
+    for sheet_name, df in sheet_items:
+        if canonical_revenue_sheet_name(sheet_name) not in REVENUE_SOURCE_SHEETS:
+            continue
+        try:
+            columns = detect_revenue_columns(df, canonical_revenue_sheet_name(sheet_name))
+        except RevenueStructureError:
+            continue
+        processed_sheets += 1
+        for row_idx in range(columns.header_row + 1, len(df)):
+            row = df.iloc[row_idx]
+            if not is_revenue_total_row(row, columns):
                 continue
-        return total
-    finally:
-        wb.close()
+            values = revenue_values_from_row(row, columns)
+            month_value = revenue_publish_for_month(values, month)
+            if values["rev_total"] == 0 and month_value == 0:
+                continue
+            total += month_value
+            break
+
+    if not processed_sheets:
+        raise RuntimeError("发布额成本明细无法读取：没有找到可识别的业务工作表或关键表头。")
+    return total
 
 
 
@@ -564,11 +513,11 @@ def output_totals(output_path: str, settlement_cols: List[str]) -> Dict[str, flo
         u8_total = sum(sum_row_columns(ws, row, operating_settlement_cols) for row in u8_rows)
         finance_fee = sum_row_columns(ws, 59, operating_settlement_cols)
 
-        commission = sum_row_columns(ws, 26, PAYROLL_WRITE_COLS)
-        wage = sum_row_columns(ws, 27, PAYROLL_WRITE_COLS)
-        layoff = sum_row_columns(ws, 28, PAYROLL_WRITE_COLS)
-        social = sum_row_columns(ws, 29, PAYROLL_WRITE_COLS)
-        reward = sum_row_columns(ws, 31, PAYROLL_WRITE_COLS)
+        commission = sum_row_columns(ws, 26, PAYROLL_TARGET_COLS)
+        wage = sum_row_columns(ws, 27, PAYROLL_TARGET_COLS)
+        layoff = sum_row_columns(ws, 28, PAYROLL_TARGET_COLS)
+        social = sum_row_columns(ws, 29, PAYROLL_TARGET_COLS)
+        reward = sum_row_columns(ws, 31, PAYROLL_TARGET_COLS)
 
         return {
             "\u53d1\u5e03\u989d": publish,
@@ -594,27 +543,11 @@ def revenue_business_breakdown(
     revenue_raw = load_revenue_detail(year=year, month=month, revenue_file=revenue_file)
     metric = month_revenue_metric(month)
 
-    # Follow WorkBuddy mapping order exactly.
-    panel_specs = [
-        {
-            "name": "泡泡网",
-            "cols": ["B", "C", "D"],
-            "pairs": [("泡泡网", "媒体业务"), ("泡泡网", "账号代运营"), ("泡泡网", "KOC/KOL业务")],
-        },
-        {
-            "name": "IT168",
-            "cols": ["F", "G", "H"],
-            "pairs": [("IT168", "媒体业务"), ("IT168", "账号代运营"), ("IT168", "KOC/KOL业务")],
-        },
-        {"name": "UX", "cols": ["T", "U"], "pairs": [("UX", "品牌"), ("UX", "自媒体")]},
-        {"name": "ITPUB", "cols": ["W", "X", "Y"], "pairs": [("ITPUB", "传统"), ("ITPUB", "大会"), ("ITPUB", "培训")]},
-    ]
-
     wb = openpyxl.load_workbook(output_path, data_only=True)
     try:
         ws = wb["部门明细"]
         result: List[Dict[str, float | str]] = []
-        for spec in panel_specs:
+        for spec in REVENUE_BUSINESS_GROUPS:
             source_publish = 0.0
             source_cost = 0.0
             for sheet, biz in spec["pairs"]:
@@ -718,7 +651,7 @@ def build_summary(
     target = raw_target
     notes: List[str] = []
     if formula_cache_missing:
-        notes.append("Excel公式未在服务端重算，工作台摘要已按中间表/来源口径展示应写入结果。")
+        notes.append("Excel公式缓存未在服务端刷新，工作簿已设置为打开时自动重算；工作台摘要按中间表/来源口径展示应写入结果。")
         revenue_panels = [
             {
                 **item,
@@ -745,6 +678,15 @@ def build_summary(
         target["u8_total"] = float(u8_control["sourceMappedTotal"])
         target["财务费用"] = float(u8_control["sourceMappedFinanceTotal"])
         u8_control["targetWrittenTotal"] = float(u8_control["sourceMappedTotal"])
+        u8_control["targetOperatingPickTotal"] = float(u8_control["sourceMappedTotal"])
+        u8_control["targetBucketTotal"] = (
+            float(u8_control["targetOperatingPickTotal"])
+            + float(u8_control["targetOperatingNonPickTotal"])
+            + float(u8_control["targetNonOperatingPickTotal"])
+            + float(u8_control["targetNonOperatingNonPickTotal"])
+        )
+        u8_control["diffOperatingPick"] = 0.0
+        u8_control["diffBucketTotal"] = float(u8_control["targetBucketTotal"]) - float(u8_control["bucketTotal"])
         u8_control["diffMappedVsTarget"] = 0.0
         u8_control["diffControlVsTarget"] = float(u8_control["sourceMappedTotal"]) - float(u8_control["sourceControlTotal"])
         u8_control["status"] = "pass" if abs(float(u8_control["diffControlVsMapped"])) <= 0.01 else "warn"
@@ -833,6 +775,8 @@ def main() -> None:
             account_mapping_file=args.account_mapping,
             entity_mapping_file=args.entity_mapping,
         )
+        if args.summary_output:
+            Path(args.summary_output).write_text(json.dumps(summary, ensure_ascii=True), encoding="utf-8")
         print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True))
 
 
