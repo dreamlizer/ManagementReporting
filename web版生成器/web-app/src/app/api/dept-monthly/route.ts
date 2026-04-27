@@ -1,10 +1,20 @@
-﻿import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
-import os from "node:os";
 import { NextResponse } from "next/server";
-import { getPythonCommands, type PythonCommand } from "../_shared/python";
+import {
+  ENTITY_MAPPING_MISSING_ERROR,
+  firstExisting,
+  getEntityMappingPath,
+  getProjectPaths,
+  isUploadedFile,
+  missingRequiredPaths,
+  normalizeFileName,
+  runPythonScript,
+  saveUpload
+} from "../_shared/execution";
+import { cleanupTempDir, createEncodedJsonHeaders, createTempWorkDir, createWorkbookResponse, jsonError, parseYearMonth } from "../_shared/http";
+import { saveStageOneHistory } from "../_shared/history-store";
+import { arrayOrEmpty, parseSummaryPayload, simplifyPythonMessage } from "../_shared/summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,7 +53,22 @@ type ValidationSummary = {
     sourceControlTotal: number;
     sourceMappedTotal: number;
     sourceMappedFinanceTotal: number;
+    operatingPickTotal: number;
+    operatingNonPickTotal: number;
+    nonOperatingPickTotal: number;
+    nonOperatingNonPickTotal: number;
+    bucketTotal: number;
+    targetOperatingPickTotal: number;
+    targetOperatingNonPickTotal: number;
+    targetNonOperatingPickTotal: number;
+    targetNonOperatingNonPickTotal: number;
+    targetBucketTotal: number;
     targetWrittenTotal: number;
+    diffOperatingPick: number;
+    diffOperatingNonPick: number;
+    diffNonOperatingPick: number;
+    diffNonOperatingNonPick: number;
+    diffBucketTotal: number;
     diffControlVsMapped: number;
     diffMappedVsTarget: number;
     diffControlVsTarget: number;
@@ -51,162 +76,85 @@ type ValidationSummary = {
     sheetRows: Array<{
       sheet: string;
       controlTotal: number;
-      mappedTotal: number;
+      operatingPick: number;
+      operatingNonPick: number;
+      nonOperatingPick: number;
+      nonOperatingNonPick: number;
+      totalCheck: number;
       diff: number;
       status: "pass" | "warn" | "pending";
     }>;
   };
 };
 
-const DIR_GENERATED = "\u751f\u6210\u6587\u4ef6";
-const DIR_RAW = "\u539f\u59cb\u6570\u636e";
+const DIR_TEMPLATES = "templates";
 const FILE_TEMPLATE_CANDIDATES = [
   "\u51b3\u7b97\u6a21\u677f-\u90e8\u95e8\u660e\u7ec6.xlsx",
   "\u51b3\u7b97\u6a21\u7248-\u90e8\u95e8\u660e\u7ec6.xlsx"
 ];
 const FILE_ACCOUNT = "\u79d1\u76ee\u5bf9\u5e94.xlsx";
 
-const PYTHON_COMMANDS: PythonCommand[] = getPythonCommands();
-
-function normalizeFileName(name: string): string {
-  return name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
+function normalizeSummaryPayload(payload: Partial<ValidationSummary> | null, fileName: string): ValidationSummary {
+  return {
+    generatedFile: typeof payload?.generatedFile === "string" && payload.generatedFile ? payload.generatedFile : fileName,
+    generatedAt: typeof payload?.generatedAt === "string" && payload.generatedAt ? payload.generatedAt : new Date().toISOString(),
+    notes: Array.isArray(payload?.notes) ? payload.notes : [],
+    rows: arrayOrEmpty<ValidationRow>(payload?.rows),
+    revenuePanels: arrayOrEmpty<NonNullable<ValidationSummary["revenuePanels"]>[number]>(payload?.revenuePanels),
+    revenueTotalCheck: payload?.revenueTotalCheck,
+    u8ControlCheck: payload?.u8ControlCheck
+  };
 }
 
-async function saveUpload(file: File, filePath: string): Promise<void> {
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await fs.writeFile(filePath, buffer);
-}
-
-async function exists(filePath: string): Promise<boolean> {
+async function readGeneratedSummary(summaryPath: string, stdout: string, fileName: string): Promise<ValidationSummary> {
   try {
-    await fs.access(filePath);
-    return true;
+    const raw = await fs.readFile(summaryPath, "utf8");
+    return normalizeSummaryPayload(JSON.parse(raw) as Partial<ValidationSummary>, fileName);
   } catch {
-    return false;
+    const stdoutPayload = parseSummaryPayload<Partial<ValidationSummary>>(stdout);
+    if (stdoutPayload) {
+      return normalizeSummaryPayload(stdoutPayload, fileName);
+    }
+
+    return normalizeSummaryPayload(null, fileName);
   }
 }
 
-async function runPythonScript(scriptPath: string, scriptArgs: string[], cwd: string): Promise<string> {
-  let lastError = "";
-
-  for (const command of PYTHON_COMMANDS) {
-    const args = [...(command.prefixArgs ?? []), scriptPath, ...scriptArgs];
-    const result = await new Promise<{ ok: boolean; stdout: string; stderr: string; code: number }>((resolve) => {
-      const child = spawn(command.bin, args, { cwd });
-      let stdout = "";
-      let stderr = "";
-
-      child.stdout.on("data", (chunk) => {
-        stdout += String(chunk);
-      });
-      child.stderr.on("data", (chunk) => {
-        stderr += String(chunk);
-      });
-      child.on("error", (error) => {
-        resolve({ ok: false, stdout, stderr: `${stderr}\n${error.message}`, code: -1 });
-      });
-      child.on("close", (code) => {
-        resolve({ ok: code === 0, stdout, stderr, code: code ?? -1 });
-      });
-    });
-
-    if (result.ok) return result.stdout;
-
-    lastError = `Python command ${command.bin} failed (exit ${result.code}).\n${result.stderr || result.stdout}`;
-  }
-
-  throw new Error(lastError || "No available Python runtime.");
-}
-
-function parseSummaryFromStdout(stdout: string, fileName: string): ValidationSummary {
-  const line = stdout
-    .split(/\r?\n/)
-    .find((item) => item.startsWith("SUMMARY_JSON:"));
-  if (!line) {
-    return {
-      generatedFile: fileName,
-      generatedAt: new Date().toISOString(),
-      rows: [],
-      notes: ["Generation finished, but summary json was not found in python output."]
-    };
-  }
-
-  try {
-    const payload = JSON.parse(line.slice("SUMMARY_JSON:".length)) as ValidationSummary;
-    return {
-      generatedFile: payload.generatedFile || fileName,
-      generatedAt: payload.generatedAt || new Date().toISOString(),
-      rows: Array.isArray(payload.rows) ? payload.rows : [],
-      notes: Array.isArray(payload.notes) ? payload.notes : [],
-      revenuePanels: Array.isArray(payload.revenuePanels) ? payload.revenuePanels : [],
-      revenueTotalCheck: payload.revenueTotalCheck,
-      u8ControlCheck: payload.u8ControlCheck
-    };
-  } catch {
-    return {
-      generatedFile: fileName,
-      generatedAt: new Date().toISOString(),
-      rows: [],
-      notes: ["Generation finished, but summary json parse failed."]
-    };
-  }
-}
 
 export async function POST(req: Request) {
-  const workId = `${Date.now()}-${randomUUID().slice(0, 8)}`;
-  const tmpDir = path.join(os.tmpdir(), "st-report-web-generator", workId);
-  await fs.mkdir(tmpDir, { recursive: true });
+  const tmpDir = await createTempWorkDir("dept-monthly");
 
   try {
     const formData = await req.formData();
-    const yearRaw = String(formData.get("year") ?? "").trim();
-    const monthRaw = String(formData.get("month") ?? "").trim();
+    const responseMode = String(formData.get("responseMode") ?? "");
+    const period = parseYearMonth(formData);
+    if (!period.ok) return period.response;
+    const { year, month } = period.value;
     const revenue = formData.get("revenue");
     const u8 = formData.get("u8");
     const payroll = formData.get("payroll");
 
-    const year = Number(yearRaw);
-    const month = Number(monthRaw);
-    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-      return NextResponse.json({ error: "Invalid year. Use 2000-2100." }, { status: 400 });
-    }
-    if (!Number.isInteger(month) || month < 1 || month > 12) {
-      return NextResponse.json({ error: "Invalid month. Use 1-12." }, { status: 400 });
-    }
-
-    if (!(revenue instanceof File) || !(u8 instanceof File) || !(payroll instanceof File)) {
-      return NextResponse.json({ error: "Please upload all 3 required files." }, { status: 400 });
+    if (!isUploadedFile(revenue) || !isUploadedFile(u8) || !isUploadedFile(payroll)) {
+      return jsonError("Please upload all 3 required files.", 400);
     }
 
     const revenuePath = path.join(tmpDir, normalizeFileName(revenue.name || "revenue.xlsx"));
     const u8Path = path.join(tmpDir, normalizeFileName(u8.name || "u8.xlsx"));
     const payrollPath = path.join(tmpDir, normalizeFileName(payroll.name || "payroll.xlsx"));
-    const outputPath = path.join(tmpDir, `${year}-${String(month).padStart(2, "0")}-dept-settlement.xlsx`);
-
+    const outputFileName = `${year}\u5e74${String(month).padStart(2, "0")}\u6708\u90e8\u95e8\u51b3\u7b97.xlsx`;
+    const outputPath = path.join(tmpDir, outputFileName);
+    const summaryPath = path.join(tmpDir, "validation-summary.json");
     await saveUpload(revenue, revenuePath);
     await saveUpload(u8, u8Path);
     await saveUpload(payroll, payrollPath);
 
-    const webAppRoot = process.cwd();
-    const projectRoot = path.resolve(webAppRoot, "..");
-    const workspaceRoot = path.resolve(projectRoot, "..");
-    const scriptsDir = path.join(projectRoot, "core", "scripts");
+    const { projectRoot, scriptsDir } = getProjectPaths();
     const builderScript = path.join(scriptsDir, "build_dept_monthly_from_files.py");
 
-    const templateCandidates = FILE_TEMPLATE_CANDIDATES.map((name) => path.join(workspaceRoot, DIR_GENERATED, name));
-    const resolvedTemplateCandidates = await Promise.all(
-      templateCandidates.map(async (candidate) => ((await exists(candidate)) ? candidate : ""))
-    );
-    const templatePath = resolvedTemplateCandidates.find(Boolean) || templateCandidates[0];
-    const accountMappingPath = path.join(workspaceRoot, DIR_RAW, FILE_ACCOUNT);
-    const entityMappingCandidates = [
-      path.join(projectRoot, "core", "config", "entity_mapping.yaml"),
-      path.join(workspaceRoot, "workbuddy code", "config", "entity_mapping.yaml")
-    ];
-    const resolvedCandidates = await Promise.all(
-      entityMappingCandidates.map(async (candidate) => ((await exists(candidate)) ? candidate : ""))
-    );
-    const entityMappingPath = resolvedCandidates.find(Boolean) || "";
+    const templateCandidates = FILE_TEMPLATE_CANDIDATES.map((name) => path.join(projectRoot, DIR_TEMPLATES, name));
+    const templatePath = (await firstExisting(templateCandidates)) || templateCandidates[0];
+    const accountMappingPath = path.join(projectRoot, DIR_TEMPLATES, FILE_ACCOUNT);
+    const entityMappingPath = getEntityMappingPath(projectRoot);
 
     const requiredPaths = [
       { label: "builder script", value: builderScript },
@@ -214,22 +162,10 @@ export async function POST(req: Request) {
       { label: "account mapping", value: accountMappingPath },
       { label: "entity mapping", value: entityMappingPath }
     ];
-    const missing: string[] = [];
-    for (const item of requiredPaths) {
-      if (!item.value || !(await exists(item.value))) missing.push(item.label);
-    }
+    const missing = await missingRequiredPaths(requiredPaths);
     if (missing.length) {
-      const isEntityOnlyMissing = missing.length === 1 && missing[0] === "entity mapping";
-      if (isEntityOnlyMissing) {
-        return NextResponse.json(
-          {
-            error:
-              "Missing required files: entity mapping. \u8bf7\u63d0\u4f9b\u6b63\u5f0f\u6620\u5c04\u6587\u4ef6 web\u7248\u751f\u6210\u5668/core/config/entity_mapping.yaml\uff08\u793a\u4f8b\u6587\u4ef6\u4e0d\u7528\u4e8e\u751f\u4ea7\u8ba1\u7b97\uff09\u3002"
-          },
-          { status: 500 }
-        );
-      }
-      return NextResponse.json({ error: `Missing required files: ${missing.join(", ")}` }, { status: 500 });
+      if (missing.includes("entity mapping")) return jsonError(ENTITY_MAPPING_MISSING_ERROR);
+      return jsonError(`Missing required files: ${missing.join(", ")}`);
     }
 
     const scriptArgs = [
@@ -251,36 +187,52 @@ export async function POST(req: Request) {
       entityMappingPath,
       "--output",
       outputPath,
-      "--summary-json"
+      "--summary-json",
+      "--summary-output",
+      summaryPath
     ];
 
     const stdout = await runPythonScript(builderScript, scriptArgs, scriptsDir);
 
     const output = await fs.readFile(outputPath);
-    const fileName = path.basename(outputPath);
-    const summary = parseSummaryFromStdout(stdout, fileName);
+    const fileName = outputFileName;
+    const summary = await readGeneratedSummary(summaryPath, stdout, fileName);
+    const history = await saveStageOneHistory({
+      year,
+      month,
+      files: [
+        { key: "revenue", label: "发布额成本明细", originalName: revenue.name, path: revenuePath },
+        { key: "u8", label: "U8运营费用", originalName: u8.name, path: u8Path },
+        { key: "payroll", label: "法人表", originalName: payroll.name, path: payrollPath }
+      ],
+      output: { key: "monthlyResult", label: "部门决算结果", originalName: outputFileName, path: outputPath }
+    });
+    const historyRecord = { id: history.id, title: history.title };
 
-    return new NextResponse(output, {
-      headers: {
-        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-        "X-Output-Filename": fileName,
-        "X-Validation-Summary": encodeURIComponent(JSON.stringify(summary))
-      }
+    if (responseMode === "json") {
+      return NextResponse.json({
+        fileName,
+        workbookBase64: Buffer.from(output).toString("base64"),
+        summary,
+        historyRecord
+      });
+    }
+
+    return createWorkbookResponse(output, fileName, {
+      ...createEncodedJsonHeaders("X-Validation-Summary", summary),
+      "X-History-Record": encodeURIComponent(JSON.stringify(historyRecord))
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("No module named 'yaml'") || message.includes('No module named "yaml"')) {
-      return NextResponse.json(
-        {
-          error:
-            "当前三文件完整生成依赖 Python 包 PyYAML，但本机当前解释器缺少该依赖。你可以先只上传“发布额成本明细”做单文件收入预校；完整生成请切换到已安装 PyYAML 的 Python（或设置 PYTHON_BIN 指向该解释器）。"
-        },
-        { status: 500 }
+      return jsonError(
+        "当前三文件完整生成依赖 Python 包 PyYAML，但本机当前解释器缺少该依赖。你可以先只上传“发布额成本明细”做单文件收入预校；完整生成请切换到已安装 PyYAML 的 Python（或设置 PYTHON_BIN 指向该解释器）。"
       );
     }
-    return NextResponse.json({ error: `Generation failed: ${message}` }, { status: 500 });
+    return jsonError(`Generation failed: ${simplifyPythonMessage(message, {
+      badWorkbookMessage: "上传的文件不是有效的 Excel 工作簿。请确认拖入的是已保存完成的正式 Excel 文件，而不是空文件、临时文件或错误格式文件。"
+    })}`);
   } finally {
-    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => undefined);
+    await cleanupTempDir(tmpDir);
   }
 }

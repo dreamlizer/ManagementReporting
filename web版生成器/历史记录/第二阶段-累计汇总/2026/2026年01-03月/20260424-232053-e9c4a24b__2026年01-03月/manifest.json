@@ -1,0 +1,46 @@
+{
+  "id": "20260424-232053-e9c4a24b__2026年01-03月",
+  "kind": "stage2",
+  "title": "第二阶段｜2026年01-03月",
+  "year": 2026,
+  "periodLabel": "2026年01-03月",
+  "savedAt": "2026-04-24T15:20:53.947Z",
+  "savedAtLabel": "2026-04-24 23:20:53",
+  "folderPath": "第二阶段-累计汇总\\2026\\2026年01-03月\\20260424-232053-e9c4a24b__2026年01-03月",
+  "endMonth": 3,
+  "files": [
+    {
+      "key": "month1",
+      "label": "01月部门决算",
+      "originalName": "2026年01月部门决算.xlsx",
+      "storedName": "01月-2026年01月部门决算.xlsx",
+      "size": 87920,
+      "month": 1
+    },
+    {
+      "key": "month2",
+      "label": "02月部门决算",
+      "originalName": "2026年02月部门决算.xlsx",
+      "storedName": "02月-2026年02月部门决算.xlsx",
+      "size": 87428,
+      "month": 2
+    },
+    {
+      "key": "month3",
+      "label": "03月部门决算",
+      "originalName": "2026年03月部门决算.xlsx",
+      "storedName": "03月-2026年03月部门决算.xlsx",
+      "size": 99198,
+      "month": 3
+    }
+  ],
+  "outputs": [
+    {
+      "key": "deptByMonthResult",
+      "label": "部门分月汇总结果",
+      "originalName": "2026年1月~3月部门分月汇总表.xlsx",
+      "storedName": "01-部门分月汇总结果-2026年1月~3月部门分月汇总表.xlsx",
+      "size": 193292
+    }
+  ]
+}

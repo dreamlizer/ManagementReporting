@@ -1,0 +1,380 @@
+{
+  "generatedAt": "2026-04-27T13:32:24.225915",
+  "year": 2026,
+  "months": [
+    1,
+    2,
+    3
+  ],
+  "unit": "万元",
+  "overview": {
+    "publishAmount": 529.9284968,
+    "grossProfit": 360.25503002861916,
+    "grossMargin": 0.6798181871781521,
+    "laborCost": 484.7219297142857,
+    "operatingExpense": 569.7152631671158,
+    "profit": -208.28640213849678,
+    "profitMargin": -0.39304623811749084
+  },
+  "headcount": {
+    "latestMonth": 3,
+    "currentTotal": 82.03333333333333,
+    "periodAverage": 82.03333333333333,
+    "formal": 82.03333333333333,
+    "intern": 8,
+    "outsourced": null,
+    "allocated": null
+  },
+  "trend": [
+    {
+      "month": 1,
+      "publishAmount": 200.678073,
+      "grossProfit": 130.8102426489,
+      "grossMargin": 0.6518412335407466,
+      "laborCost": 144.26334956666665,
+      "profit": -34.954130917766626,
+      "profitMargin": -0.1741801204049165
+    },
+    {
+      "month": 2,
+      "publishAmount": 137.5330008,
+      "grossProfit": 90.4429004336,
+      "grossMargin": 0.6576087186894275,
+      "laborCost": 142.24818456666665,
+      "profit": -85.62628213306668,
+      "profitMargin": -0.6225871727875997
+    },
+    {
+      "month": 3,
+      "publishAmount": 191.71742299999997,
+      "grossProfit": 139.00188694611913,
+      "grossMargin": 0.7250352355618673,
+      "laborCost": 198.2103955809524,
+      "profit": -87.70598908766347,
+      "profitMargin": -0.4574753181804634
+    }
+  ],
+  "departments": [
+    {
+      "name": "泡泡网",
+      "publishAmount": 71.165945,
+      "grossProfit": 54.2491911925,
+      "grossMargin": 0.7622914470186548,
+      "laborCost": 46.38282992,
+      "operatingExpense": 52.76935892,
+      "profit": 1.4798322724999977,
+      "profitMargin": 0.020794106963660748
+    },
+    {
+      "name": "IT168",
+      "publishAmount": 127.533281,
+      "grossProfit": 92.91471124036937,
+      "grossMargin": 0.7285526610137896,
+      "laborCost": 132.5815685742857,
+      "operatingExpense": 152.24699057428572,
+      "profit": -59.21299933391635,
+      "profitMargin": -0.46429448744376256
+    },
+    {
+      "name": "流量事业部",
+      "publishAmount": 8.4033288,
+      "grossProfit": 7.241803052,
+      "grossMargin": 0.8617779006814538,
+      "laborCost": 5.4283790000000005,
+      "operatingExpense": 7.008281,
+      "profit": 0.2335220519999999,
+      "profitMargin": 0.02778923181013694
+    },
+    {
+      "name": "平台营销",
+      "publishAmount": 31.3022,
+      "grossProfit": 29.424068,
+      "grossMargin": 0.94,
+      "laborCost": 2.31,
+      "operatingExpense": 2.366604,
+      "profit": 27.057464000000003,
+      "profitMargin": 0.8643949626543822
+    },
+    {
+      "name": "MCN业务部",
+      "publishAmount": 0,
+      "grossProfit": 2.47,
+      "grossMargin": null,
+      "laborCost": 23.091125140000003,
+      "operatingExpense": 28.21353014,
+      "profit": -25.74353014,
+      "profitMargin": null
+    },
+    {
+      "name": "ITPUB",
+      "publishAmount": 85.332396,
+      "grossProfit": 45.66907189123773,
+      "grossMargin": 0.535190314956558,
+      "laborCost": 95.5682432,
+      "operatingExpense": 109.32034919999998,
+      "profit": -63.636531308762265,
+      "profitMargin": -0.7457487928589543
+    },
+    {
+      "name": "UX",
+      "publishAmount": 206.191346,
+      "grossProfit": 128.43618465251208,
+      "grossMargin": 0.6228980369162151,
+      "laborCost": 104.98543508000002,
+      "operatingExpense": 119.24224308000002,
+      "profit": 9.182986572512046,
+      "profitMargin": 0.044536236610590085
+    },
+    {
+      "name": "职能部门",
+      "publishAmount": 0,
+      "grossProfit": -0.15,
+      "grossMargin": null,
+      "laborCost": 74.3770648,
+      "operatingExpense": 81.7513788,
+      "profit": -81.90137879999999,
+      "profitMargin": null
+    },
+    {
+      "name": "公司层面",
+      "publishAmount": 0,
+      "grossProfit": 0,
+      "grossMargin": null,
+      "laborCost": -0.002716,
+      "operatingExpense": 16.796527452830187,
+      "profit": -15.745767452830187,
+      "profitMargin": null
+    }
+  ],
+  "executiveRows": [
+    {
+      "name": "科技合计",
+      "kind": "subtotal",
+      "publishAmount": 238.4047548,
+      "grossProfit": 186.29977348486935,
+      "grossMargin": 0.781443195800176,
+      "laborCost": 209.79390263428567,
+      "operatingExpense": 242.6047646342857,
+      "profit": -56.18571114941635,
+      "profitMargin": -0.23567361815644608
+    },
+    {
+      "name": "ITPUB",
+      "kind": "business",
+      "publishAmount": 85.332396,
+      "grossProfit": 45.66907189123773,
+      "grossMargin": 0.535190314956558,
+      "laborCost": 95.5682432,
+      "operatingExpense": 109.32034919999998,
+      "profit": -63.636531308762265,
+      "profitMargin": -0.7457487928589543
+    },
+    {
+      "name": "UX",
+      "kind": "business",
+      "publishAmount": 206.191346,
+      "grossProfit": 128.43618465251208,
+      "grossMargin": 0.6228980369162151,
+      "laborCost": 104.98543508000002,
+      "operatingExpense": 119.24224308000002,
+      "profit": 9.182986572512046,
+      "profitMargin": 0.044536236610590085
+    },
+    {
+      "name": "职能部门",
+      "kind": "support",
+      "publishAmount": 0,
+      "grossProfit": -0.15,
+      "grossMargin": null,
+      "laborCost": 74.3770648,
+      "operatingExpense": 81.7513788,
+      "profit": -81.90137879999999,
+      "profitMargin": null
+    },
+    {
+      "name": "公司层面",
+      "kind": "support",
+      "publishAmount": 0,
+      "grossProfit": 0,
+      "grossMargin": null,
+      "laborCost": -0.002716,
+      "operatingExpense": 16.796527452830187,
+      "profit": -15.745767452830187,
+      "profitMargin": null
+    },
+    {
+      "name": "集团合计",
+      "kind": "total",
+      "publishAmount": 529.9284968,
+      "grossProfit": 360.25503002861916,
+      "grossMargin": 0.6798181871781521,
+      "laborCost": 484.7219297142857,
+      "operatingExpense": 569.7152631671158,
+      "profit": -208.28640213849678,
+      "profitMargin": -0.39304623811749084
+    }
+  ],
+  "pieSegments": [
+    {
+      "name": "UX",
+      "value": 206.191346,
+      "share": 0.3890927686378386
+    },
+    {
+      "name": "IT168",
+      "value": 127.533281,
+      "share": 0.2406613001001383
+    },
+    {
+      "name": "ITPUB",
+      "value": 85.332396,
+      "share": 0.16102624507888136
+    },
+    {
+      "name": "泡泡网",
+      "value": 71.165945,
+      "share": 0.1342934856867278
+    },
+    {
+      "name": "平台营销",
+      "value": 31.3022,
+      "share": 0.059068723778811505
+    },
+    {
+      "name": "Others",
+      "value": 8.4033288,
+      "share": 0.015857476717602327
+    }
+  ],
+  "profitRank": {
+    "top": [
+      {
+        "name": "平台营销",
+        "profit": 27.057464000000003,
+        "publishAmount": 31.3022,
+        "profitMargin": 0.8643949626543822
+      },
+      {
+        "name": "UX",
+        "profit": 9.182986572512046,
+        "publishAmount": 206.191346,
+        "profitMargin": 0.044536236610590085
+      },
+      {
+        "name": "泡泡网",
+        "profit": 1.4798322724999977,
+        "publishAmount": 71.165945,
+        "profitMargin": 0.020794106963660748
+      },
+      {
+        "name": "流量事业部",
+        "profit": 0.2335220519999999,
+        "publishAmount": 8.4033288,
+        "profitMargin": 0.02778923181013694
+      },
+      {
+        "name": "公司层面",
+        "profit": -15.745767452830187,
+        "publishAmount": 0,
+        "profitMargin": null
+      }
+    ],
+    "bottom": [
+      {
+        "name": "职能部门",
+        "profit": -81.90137879999999,
+        "publishAmount": 0,
+        "profitMargin": null
+      },
+      {
+        "name": "ITPUB",
+        "profit": -63.636531308762265,
+        "publishAmount": 85.332396,
+        "profitMargin": -0.7457487928589543
+      },
+      {
+        "name": "IT168",
+        "profit": -59.21299933391635,
+        "publishAmount": 127.533281,
+        "profitMargin": -0.46429448744376256
+      },
+      {
+        "name": "MCN业务部",
+        "profit": -25.74353014,
+        "publishAmount": 0,
+        "profitMargin": null
+      },
+      {
+        "name": "公司层面",
+        "profit": -15.745767452830187,
+        "publishAmount": 0,
+        "profitMargin": null
+      }
+    ]
+  },
+  "waterfall": [
+    {
+      "name": "发布额",
+      "value": 529.9284968,
+      "kind": "start"
+    },
+    {
+      "name": "销售成本",
+      "value": -169.6734667713808,
+      "kind": "expense"
+    },
+    {
+      "name": "销售毛利",
+      "value": 360.25503002861916,
+      "kind": "subtotal"
+    },
+    {
+      "name": "人力成本",
+      "value": -484.7219297142857,
+      "kind": "expense"
+    },
+    {
+      "name": "其他运营费用",
+      "value": -84.99333345283019,
+      "kind": "expense"
+    },
+    {
+      "name": "其他收支",
+      "value": 1.173831,
+      "kind": "gain"
+    },
+    {
+      "name": "净利润",
+      "value": -208.28640213849678,
+      "kind": "result"
+    }
+  ],
+  "comparisons": {
+    "priorYear": {
+      "publishAmount": 3737.279772,
+      "operatingProfit": 24.584871903086082,
+      "netProfit": 41.09398934202722,
+      "publishChange": -3207.3512751999997,
+      "publishChangeRate": -0.8582047560982009,
+      "profitChange": -249.380391480524,
+      "profitChangeRate": -6.0685369192297
+    },
+    "budget": {
+      "publishBudget": 3844,
+      "publishCompletion": 0.13785860998959415,
+      "profitBudget": 33,
+      "profitCompletion": -6.311709155712023
+    }
+  },
+  "insights": [
+    "累计发布额 530 万元，收入主要来自 UX、IT168、ITPUB。",
+    "销售毛利率 68%，净利率 -39%，当前净亏损 208 万元。",
+    "利润压力最大的部门是 职能部门，利润 -82 万元。",
+    "较去年同期发布额减少 3,207 万元，变动率 -86%。"
+  ],
+  "notes": [
+    "金额已按老板报表习惯折算为万元。",
+    "收入构成按主部门正向发布额汇总，小于 3% 或排序靠后的部门会合并为 Others。",
+    "预算数据若来自 Excel 外部链接且无法由本地脚本计算，会在前端显示为待 Excel 口径补齐。"
+  ]
+}

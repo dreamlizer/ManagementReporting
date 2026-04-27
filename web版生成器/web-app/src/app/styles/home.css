@@ -1,0 +1,579 @@
+.homeFrameTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(12px, 1.4vw, 18px);
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.homeFrameTitle > span {
+  min-width: 0;
+}
+
+.homeFrameLogo {
+  width: clamp(58px, 5.2vw, 76px);
+  height: clamp(44px, 4vw, 58px);
+  flex: 0 0 auto;
+  object-fit: contain;
+  border-radius: 12px;
+  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--brand) 16%, transparent));
+}
+
+.appShell.theme-night .homeFrameLogo {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 74%, var(--brand) 26%);
+  filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--brand) 20%, transparent));
+}
+
+.homeOpenStageStack {
+  display: grid;
+  gap: 26px;
+  position: relative;
+  z-index: 1;
+  transition:
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.48s ease,
+    filter 0.48s ease;
+}
+
+.homeOpenStage {
+  display: grid;
+  gap: 0;
+  padding: 18px 20px 20px;
+  background:
+    radial-gradient(680px 180px at 8% 0%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 97%, white) 0%, color-mix(in srgb, var(--panel) 90%, var(--accent-soft) 10%) 100%);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease, border-color 0.42s ease;
+}
+
+.homeOpenStage.isLaunching {
+  border-color: color-mix(in srgb, var(--brand) 54%, white);
+  box-shadow: 0 26px 42px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.appShell.theme-night .homeOpenStage {
+  border-color: color-mix(in srgb, var(--line) 76%, var(--line-strong) 24%);
+  background:
+    radial-gradient(720px 190px at 8% -4%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 64%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 90%, var(--bg1) 10%) 0%, color-mix(in srgb, var(--panel) 96%, var(--bg0) 4%) 100%);
+  box-shadow: none;
+}
+
+.appShell.theme-night .homeOpenStageHead {
+  border-bottom-color: color-mix(in srgb, var(--line) 64%, transparent);
+}
+
+.appShell.theme-night .homeStageNo {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 20%, var(--panel) 80%) 0%, color-mix(in srgb, var(--panel) 78%, var(--bg1) 22%) 100%);
+  border-color: color-mix(in srgb, var(--line-strong) 78%, var(--brand) 22%);
+  color: color-mix(in srgb, var(--brand) 48%, white);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 80%, transparent);
+}
+
+.homeOpenStageHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+}
+
+.homeStageControls {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
+.homeStageFlow {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.homeStageContent {
+  min-width: 0;
+  display: grid;
+  gap: 0;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+}
+
+.homeRailAction {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 0;
+  flex: 0 0 164px;
+  padding-top: 2px;
+}
+
+.homeInlineDropRail {
+  display: grid;
+  gap: 18px;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+}
+
+.homeInlineDropRail3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-content: start;
+}
+
+.homeDropItem {
+  height: 100%;
+}
+
+.homeInlineDropRail3 .homeDropItem {
+  width: 100%;
+}
+
+.homeInlineDropRail3 .homeDropItem .dropZone {
+  min-height: clamp(150px, 10.5vw, 190px);
+  align-content: center;
+  gap: 14px;
+  padding: 18px 14px;
+}
+
+.homeInlineDropRail3 .stageOneDropItem .dropZone.hasFile {
+  min-height: clamp(150px, 10.5vw, 190px);
+  gap: 8px;
+  padding: 16px 16px;
+}
+
+.homeStageTwoLayout {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.6fr) minmax(0, 1.4fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.homeStageTwoDropCard {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 22px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 42%, white) 100%);
+  padding: 12px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.homeStageTwoDropZone {
+  min-height: clamp(174px, 13vw, 226px);
+  align-content: center;
+  gap: 16px;
+  padding: 20px 14px;
+}
+
+.homeStageTwoHint {
+  margin: 8px 2px 0;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.homeStageTwoBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.homeStageTwoColumn {
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  padding: 10px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: clamp(226px, 16vw, 286px);
+  align-content: start;
+}
+
+.homeStageTwoColumnHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.homeStageTwoColumnHead strong {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--sub) 86%, white);
+  letter-spacing: 0.4px;
+}
+
+.homeStageTwoClearBtn {
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--sub) 86%, white);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.homeStageTwoClearBtn:hover {
+  color: color-mix(in srgb, var(--brand) 74%, var(--ink) 26%);
+}
+
+.homeStageTwoFileStack {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.homeStageTwoFileItem {
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 52%, white) 100%);
+  min-height: 44px;
+  padding: 6px 9px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.homeStageTwoFileName {
+  font-size: 13px;
+  line-height: 1.2;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.homeStageTwoFileMonth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-strong) 74%, white);
+  color: color-mix(in srgb, var(--brand) 74%, var(--ink) 26%);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.homeStageTwoFileClose {
+  border: 0;
+  background: transparent;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--sub) 86%, white);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.homeStageTwoFileClose:hover {
+  background: color-mix(in srgb, var(--accent-soft) 54%, white);
+  color: color-mix(in srgb, var(--brand) 78%, var(--ink) 22%);
+}
+
+.homeStageTwoEmpty {
+  min-height: clamp(132px, 10vw, 178px);
+  border-radius: 16px;
+  border: 1px dashed color-mix(in srgb, var(--line) 86%, white);
+  background: color-mix(in srgb, var(--accent-soft) 38%, white);
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 10px;
+}
+
+.homeInlineDropRail3 .pickBtn {
+  width: min(218px, 68%);
+}
+
+.homeInlineDropRail3 .stageOneDropItem .dropFileName {
+  font-size: 18px;
+}
+
+.homeInlineDropRail3 .stageOneDropItem .dropZone.hasFile .pickBtnCompact {
+  width: auto;
+  min-width: 92px;
+}
+
+.appShell.theme-night .homeStageTwoDropCard,
+.appShell.theme-night .homeStageTwoColumn,
+.appShell.theme-night .homeStageTwoFileItem {
+  border-color: color-mix(in srgb, var(--line) 74%, var(--line-strong) 26%);
+  background:
+    linear-gradient(165deg, color-mix(in srgb, var(--panel) 86%, var(--bg1) 14%) 0%, color-mix(in srgb, var(--panel) 94%, var(--bg0) 6%) 100%);
+}
+
+.appShell.theme-night.workbenchHome .dropItem {
+  border-color: color-mix(in srgb, var(--line) 68%, var(--line-strong) 32%);
+  background:
+    linear-gradient(170deg, color-mix(in srgb, var(--panel) 84%, var(--bg1) 16%) 0%, color-mix(in srgb, var(--panel) 94%, var(--bg0) 6%) 100%);
+}
+
+.appShell.theme-night.workbenchHome .dropZone {
+  border-color: color-mix(in srgb, var(--line-strong) 70%, var(--brand) 30%);
+  background: color-mix(in srgb, var(--panel) 78%, var(--bg1) 22%);
+}
+
+.appShell.theme-night.workbenchHome .dropZone:hover,
+.appShell.theme-night.workbenchHome .dropZone.active {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 16%, var(--panel) 84%) 0%, color-mix(in srgb, var(--panel) 84%, var(--bg1) 16%) 100%);
+}
+
+.appShell.theme-night.workbenchHome .stageOneDropItem .dropZone.hasFile {
+  border-color: color-mix(in srgb, var(--brand) 46%, var(--line-strong) 54%);
+  background:
+    radial-gradient(280px 96px at 50% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 15%, var(--panel) 85%) 0%, color-mix(in srgb, var(--panel) 88%, var(--bg1) 12%) 100%);
+}
+
+.appShell.theme-night.workbenchHome .pickBtn {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--brand) 90%, white) 0%, color-mix(in srgb, var(--brand-2) 86%, var(--panel) 14%) 100%);
+  color: var(--on-brand);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.appShell.theme-night .homeStageTwoEmpty {
+  border-color: color-mix(in srgb, var(--line-strong) 72%, var(--brand) 28%);
+  background: color-mix(in srgb, var(--panel) 76%, var(--bg1) 24%);
+  color: color-mix(in srgb, var(--sub) 82%, var(--ink) 18%);
+}
+
+.appShell.theme-night .homeStageTwoFileMonth {
+  background: color-mix(in srgb, var(--brand) 18%, var(--panel) 82%);
+  color: color-mix(in srgb, var(--brand) 54%, white);
+}
+
+.guideBtn {
+  background: color-mix(in srgb, var(--panel) 82%, var(--soft-info) 18%);
+}
+
+.usageGuideScrim {
+  padding: 18px;
+  z-index: 40;
+}
+
+.usageGuideModal {
+  width: min(940px, calc(100vw - 40px));
+  max-height: min(84vh, 820px);
+  border: 1px solid color-mix(in srgb, var(--line) 88%, white);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 97%, white) 0%, color-mix(in srgb, var(--accent-soft) 34%, white) 100%);
+  box-shadow: 0 30px 90px var(--shadow-deep);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.usageGuideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 34px 24px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--panel) 98%, white) 0%, color-mix(in srgb, var(--soft-info) 56%, white) 100%);
+}
+
+.usageGuideHead h3 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.18;
+}
+
+.usageGuideHead p {
+  margin: 0;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 15px;
+  line-height: 1.7;
+  max-width: 680px;
+}
+
+.usageGuideCloseBtn {
+  align-self: center;
+  justify-content: center;
+  min-width: 88px;
+  height: 48px;
+  padding: 0 22px;
+  flex: 0 0 auto;
+}
+
+.usageGuideBody {
+  margin-right: 12px;
+  padding: 24px 18px 28px 34px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent) transparent;
+  display: grid;
+  gap: 18px;
+}
+
+.usageGuideBody::-webkit-scrollbar {
+  width: 10px;
+}
+
+.usageGuideBody::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 16px 0;
+}
+
+.usageGuideBody::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.usageGuideBody::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+  background-clip: content-box;
+}
+
+.usageGuideBody::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.usageGuideSection {
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  padding: 18px 20px;
+}
+
+.usageGuideSection h4 {
+  margin: 0 0 12px;
+  color: color-mix(in srgb, var(--ink) 86%, var(--brand) 14%);
+  font-size: 20px;
+  line-height: 1.28;
+}
+
+.usageGuideSection p,
+.usageGuideSection li {
+  color: color-mix(in srgb, var(--ink) 78%, var(--sub) 22%);
+  font-size: 15px;
+  line-height: 1.78;
+}
+
+.usageGuideSection p {
+  margin: 0;
+}
+
+.usageGuideSection p + p,
+.usageGuideSection p + ul,
+.usageGuideSection p + ol,
+.usageGuideSection ul + p,
+.usageGuideSection ol + p {
+  margin-top: 10px;
+}
+
+.usageGuideSection ul,
+.usageGuideSection ol {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 7px;
+}
+
+.usageGuideFlow {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.usageGuideFlow span,
+.usageGuideFlow b {
+  min-height: 54px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  background: color-mix(in srgb, var(--accent-soft) 48%, white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  color: color-mix(in srgb, var(--ink) 80%, var(--brand) 20%);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.usageGuideFlow b {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 14%, white) 0%, color-mix(in srgb, var(--accent-soft) 74%, white) 100%);
+}
+
+.usageGuideChecklist {
+  margin: 12px 0;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  background: color-mix(in srgb, var(--soft-info) 52%, white);
+  padding: 14px 16px;
+}
+
+.usageGuideChecklist b {
+  display: block;
+  margin-bottom: 8px;
+  color: color-mix(in srgb, var(--brand) 74%, var(--ink) 26%);
+  font-size: 15px;
+}
+
+.usageGuideSummary {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent-soft) 64%, white);
+  padding: 13px 15px;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .usageGuideScrim {
+    padding: 10px;
+  }
+
+  .usageGuideModal {
+    width: calc(100vw - 20px);
+    max-height: 88vh;
+    border-radius: 20px;
+  }
+
+  .usageGuideHead {
+    padding: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .usageGuideHead h3 {
+    font-size: 23px;
+  }
+
+  .usageGuideBody {
+    margin-right: 6px;
+    padding: 16px 10px 18px 16px;
+  }
+
+  .usageGuideSection {
+    padding: 16px;
+  }
+
+  .usageGuideFlow {
+    grid-template-columns: 1fr;
+  }
+}

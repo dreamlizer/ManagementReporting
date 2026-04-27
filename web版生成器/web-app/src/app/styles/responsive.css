@@ -1,0 +1,148 @@
+@media (max-width: 1200px) {
+  .app {
+    padding: 14px 14px 18px;
+  }
+
+  .workArea {
+    grid-template-columns: 1fr;
+  }
+
+  .topMeta,
+  .topActions {
+    flex-wrap: wrap;
+  }
+
+  .topActions {
+    justify-content: flex-end;
+  }
+
+  .resultPanel {
+    min-height: auto;
+  }
+
+  .resultHead {
+    flex-direction: column;
+  }
+
+  .resultGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .ymInline {
+    grid-template-columns: 1fr;
+  }
+
+  .revenueGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .processHero,
+  .processMonthGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .homeOpenStageHead,
+  .homeStageFlow,
+  .stageTwoMainRow,
+  .homeTopCard .topMeta {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .homeStageControls,
+  .homeRailAction {
+    width: 100%;
+    display: block;
+  }
+
+  .homePeriodInline {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .homeStageContent {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .homeLaunchBtn {
+    width: 100%;
+  }
+
+  .runRow button {
+    width: 100%;
+  }
+
+  .homeRailAction {
+    min-height: auto;
+    flex: none;
+  }
+
+  .homeInlineDropRail3,
+  .homeStageTwoLayout,
+  .homeStageTwoBoard,
+  .homeStagePreview {
+    grid-template-columns: 1fr;
+  }
+
+  .periodMetaGrid,
+  .focusHeroMetrics,
+  .processRangeSelectors,
+  .historyFileGrid,
+  .historyMonthGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .stageRail {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stageConnector {
+    width: 1px;
+    height: 28px;
+    min-width: 1px;
+  }
+
+  .u8FiveGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .detailKeyGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .settingsSection {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .settingsControlsLang,
+  .settingsControlsTheme,
+  .settingsControlsFont {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .settingsChoiceLang,
+  .settingsChoiceTheme,
+  .settingsChoiceFont {
+    width: 100%;
+  }
+
+  .fileTag {
+    max-width: 52%;
+  }
+
+  .currentUploadHead,
+  .processRangeCardHead,
+  .monthAuditToggle,
+  .historySummaryBar,
+  .historyReviewSummary,
+  .focusHeroHead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

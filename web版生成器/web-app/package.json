@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "smoke:reports": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/report-smoke.ps1",
     "start": "next start"
   },
   "dependencies": {
@@ -18,4 +19,3 @@
     "typescript": "^5.8.3"
   }
 }
-

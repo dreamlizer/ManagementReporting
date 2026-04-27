@@ -1,1198 +1,713 @@
-﻿"use client";
+"use client";
 
-import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useEffect, useState } from "react";
+import { AnimatedSelect } from "./_components/animated-select";
+import { ArrowIcon } from "./_components/arrow-icon";
+import { HistoryModal } from "./_components/history-modal";
+import { WorkbenchAppearanceSettings, useWorkbenchAppearance } from "./_components/workbench-appearance";
+import { WorkbenchFrame } from "./_components/workbench-frame";
+import {
+  STAGE_ONE_SOURCE_ACCEPT,
+  STAGE_TWO_MONTHLY_ACCEPT,
+  isStageOneSourceExcel,
+  isStageTwoMonthlyExcel
+} from "./_lib/file-rules";
+import {
+  ALL_MONTHS,
+  cumulativeMonthLabel,
+  extractMonthFromFileName,
+  monthLabel as formatMonthLabel,
+  parseMonthNumber
+} from "./_lib/months";
+import { HistoryKind, HistoryRecord } from "./_lib/history-client";
+import {
+  QuarterMonth,
+  StageOneFileKey,
+  consumeStageTwoDraft,
+  peekStageOneDraft,
+  peekStageTwoDraft,
+  stageOneDraftSignature,
+  stageTwoDraftSignature,
+  stashStageOneDraft,
+  stashStageTwoDraft
+} from "./_lib/staged-files";
+import { useTransitionRouter } from "./_lib/view-transitions";
+import { isExpectedFileName, monthInFileName } from "./stage-one/utils";
 
-type ResultState =
-  | { type: "idle"; message: string }
-  | { type: "loading"; message: string }
-  | { type: "ok"; message: string }
-  | { type: "error"; message: string };
-
-type FileKey = "revenue" | "u8" | "payroll";
-type FileState = Record<FileKey, string>;
-type Locale = "zh" | "en";
-type ThemeKey = "consult" | "mist" | "night" | "amber" | "berry";
-type FontKey = "sans" | "serif" | "song" | "kai";
-
-type ValidationRow = {
-  metric: string;
-  source: string;
-  target: string;
-  diff: string;
-  status: "pass" | "warn" | "pending";
-};
-
-type ValidationSummary = {
-  generatedFile?: string;
-  generatedAt?: string;
-  rows: ValidationRow[];
-  notes: string[];
-  revenuePanels?: RevenuePanel[];
-  revenueTotalCheck?: RevenueTotalCheck;
-  u8ControlCheck?: U8ControlCheck;
-};
-
-type ExportPayload = {
-  fileName: string;
-  blobUrl: string;
-};
-
-type DetailModalKind = "revenue" | "u8" | null;
-
-type RevenuePanel = {
-  name: string;
-  sourcePublish: number;
-  sourceCost: number;
-  targetPublish: number;
-  targetCost: number;
-};
-
-type RevenueTotalCheck = {
-  sourcePublish: number;
-  sourceCost: number;
-  targetPublish: number;
-  targetCost: number;
-  diffPublish: number;
-  diffCost: number;
-  status: "pass" | "warn" | "pending";
-};
-
-type U8ControlSheetRow = {
-  sheet: string;
-  controlTotal: number;
-  operatingPick: number;
-  operatingNonPick: number;
-  nonOperatingPick: number;
-  nonOperatingNonPick: number;
-  totalCheck: number;
-  diff: number;
-  status: "pass" | "warn" | "pending";
-};
-
-type U8ControlCheck = {
-  sourceControlTotal: number;
-  sourceMappedTotal: number;
-  sourceMappedFinanceTotal: number;
-  operatingPickTotal: number;
-  operatingNonPickTotal: number;
-  nonOperatingPickTotal: number;
-  nonOperatingNonPickTotal: number;
-  bucketTotal: number;
-  targetWrittenTotal: number;
-  diffControlVsMapped: number;
-  diffMappedVsTarget: number;
-  diffControlVsTarget: number;
-  status: "pass" | "warn" | "pending";
-  sheetRows: U8ControlSheetRow[];
-};
-
-const COPY = {
-  zh: {
-    title: "管理报表生成引擎",
-    safeTag: "本地处理，不上传云端",
-    poweredBy: "POWERED BY JIAZENG",
-    leftTitle: "上传文件",
-    ymTitle: "管理报表月份",
-    year: "年份",
-    month: "月份",
-    rightTitle: "校验与摘要",
-    rightDesc: "",
-    runButton: "解析文件",
-    running: "正在解析，请稍候...",
-    idleStatus: "请先上传文件并点击生成，系统会根据已上传文件自动执行可用的校验。",
-    okPrefix: "生成成功：",
-    fail: "生成失败，请检查输入文件。",
-    pick: "选择文件",
-    dropHint: "拖拽 Excel 到此处，或点击选择",
-    tips: "保持终端窗口开启，修改代码后只需刷新浏览器即可预览变化。",
-    revenueTitle: "收入与成本对账",
-    u8Title: "U8运营费用核对",
-    laborTitle: "人工成本对账（下阶段）",
-    controlTotal: "原始底部控制总额",
-    u8OperatingPick: "运营体+取数科目",
-    u8OperatingNonPick: "运营体+非取数科目",
-    u8NonOperatingPick: "非运营体+取数科目",
-    u8NonOperatingNonPick: "非运营体+非取数科目",
-    u8BucketTotal: "四项合计",
-    u8ExpenseTotal: "费用合计",
-    u8TotalCheck: "总核对",
-    mappedTotal: "映射分类汇总总额",
-    targetTotal: "模板写入总额",
-    controlTargetDiff: "控制-写入差额",
-    detailToggle: "展开 9 家公司明细",
-    company: "公司",
-    statusTitle: "执行状态：",
-    filesReady: "文件已就绪",
-    notSelected: "未选择文件",
-    exportBtn: "导出 Excel",
-    exportDisabled: "未生成",
-    metric: "指标",
-    source: "源数据",
-    target: "生成结果",
-    diff: "差额",
-    state: "状态",
-    pass: "通过",
-    warn: "警告",
-    pending: "待接入",
-    publishAmount: "总收入",
-    totalCost: "总成本",
-    sourceData: "源数据",
-    totalCheckCol: "总额核对",
-    revenueTotalPass: "总额核对一致",
-    revenueTotalWarn: "总额核对不一致",
-    u8TotalPass: "总费用核对一致",
-    u8TotalWarn: "总费用核对不一致",
-    totalIncome: "收入合计",
-    totalCostLabel: "成本合计",
-    bizPublishTotal: "业务发布额合计",
-    detailLink: "详情",
-    modalClose: "关闭",
-    detailTitleRevenue: "收入与成本总额核对详情",
-    detailTitleU8: "U8运营费用核对详情",
-    detailSourceTotal: "源侧合计",
-    detailTargetTotal: "生成侧合计",
-    detailDifference: "差额",
-    wrongTypePrefix: "文件类型疑似不匹配：",
-    wrongTypeHint: "请改用对应类型文件。",
-    settings: "设置",
-    settingsClose: "关闭",
-    settingsLang: "语言",
-    settingsTheme: "配色方案",
-    settingsFont: "字体",
-    settingsFontHint: "仅作用于当前工作台界面",
-    themeMist: "雾岭青",
-    themeNight: "夜幕黑",
-    themeConsult: "咨询蓝",
-    themeAmber: "秋金橙",
-    themeBerry: "莓果粉",
-    fontSans: "思源黑体",
-    fontSerif: "思源宋体",
-    fontSong: "宋体",
-    fontKai: "楷体",
-    languageZh: "中文",
-    languageEn: "English",
-    settingsOpen: "设置工作台"
-  },
-  en: {
-    title: "Management Reporting Engine",
-    safeTag: "Local only, never uploads to cloud",
-    poweredBy: "POWERED BY JIAZENG",
-    leftTitle: "Files",
-    ymTitle: "Reporting Period",
-    year: "Year",
-    month: "Month",
-    rightTitle: "Checks & Summary",
-    rightDesc: "",
-    runButton: "Parse Files",
-    running: "Parsing files...",
-    idleStatus: "Upload files and start parsing. The system will run all available checks automatically.",
-    okPrefix: "Generated: ",
-    fail: "Generation failed. Please check the input files.",
-    pick: "Choose File",
-    dropHint: "Drop Excel here or click to choose",
-    tips: "Keep the terminal window open. Refresh the browser after code changes to preview updates.",
-    revenueTitle: "Revenue & Cost Check",
-    u8Title: "U8 Expense Check",
-    laborTitle: "Payroll Cost Check (Next)",
-    controlTotal: "Bottom Control Total",
-    u8OperatingPick: "Operating + Picked",
-    u8OperatingNonPick: "Operating + Non-picked",
-    u8NonOperatingPick: "Non-operating + Picked",
-    u8NonOperatingNonPick: "Non-operating + Non-picked",
-    u8BucketTotal: "Four Buckets",
-    u8ExpenseTotal: "Expense Total",
-    u8TotalCheck: "Overall Check",
-    mappedTotal: "Mapped Total",
-    targetTotal: "Written Total",
-    controlTargetDiff: "Control vs Written",
-    detailToggle: "Show 9 company details",
-    company: "Company",
-    statusTitle: "Status:",
-    filesReady: "files ready",
-    notSelected: "No file",
-    exportBtn: "Export Excel",
-    exportDisabled: "Not ready",
-    metric: "Metric",
-    source: "Source",
-    target: "Output",
-    diff: "Difference",
-    state: "State",
-    pass: "Pass",
-    warn: "Warn",
-    pending: "Pending",
-    publishAmount: "Revenue",
-    totalCost: "Cost",
-    sourceData: "Source",
-    totalCheckCol: "Total Check",
-    revenueTotalPass: "Total check matched",
-    revenueTotalWarn: "Total check mismatch",
-    u8TotalPass: "Expense check matched",
-    u8TotalWarn: "Expense check mismatch",
-    totalIncome: "Revenue Total",
-    totalCostLabel: "Cost Total",
-    bizPublishTotal: "Business Totals",
-    detailLink: "Details",
-    modalClose: "Close",
-    detailTitleRevenue: "Revenue & Cost Detail",
-    detailTitleU8: "U8 Expense Detail",
-    detailSourceTotal: "Source Total",
-    detailTargetTotal: "Output Total",
-    detailDifference: "Difference",
-    wrongTypePrefix: "Possible file mismatch: ",
-    wrongTypeHint: "Please choose the correct file type.",
-    settings: "Settings",
-    settingsClose: "Close",
-    settingsLang: "Language",
-    settingsTheme: "Theme",
-    settingsFont: "Typeface",
-    settingsFontHint: "Applies to the workbench UI only",
-    themeMist: "Mist Green",
-    themeNight: "Midnight",
-    themeConsult: "Consult Blue",
-    themeAmber: "Amber",
-    themeBerry: "Berry",
-    fontSans: "Source Han Sans",
-    fontSerif: "Source Han Serif",
-    fontSong: "Songti",
-    fontKai: "Kaiti",
-    languageZh: "中文",
-    languageEn: "English",
-    settingsOpen: "Workbench settings"
-  }
-} as const;
-
-const FILE_SPECS: Array<{ key: FileKey; mustInclude: string[] }> = [
-  { key: "revenue", mustInclude: ["发布额", "成本明细"] },
-  { key: "u8", mustInclude: ["u8", "运营费用"] },
-  { key: "payroll", mustInclude: ["法人表", "扣个税"] }
+const STAGE_ONE_SLOTS: Array<{ key: StageOneFileKey; title: string; hint: string }> = [
+  { key: "revenue", title: "发布额成本明细", hint: "拖拽 Excel 到此处，或点击选择" },
+  { key: "u8", title: "U8 运营费用", hint: "拖拽 Excel 到此处，或点击选择" },
+  { key: "payroll", title: "法人表（扣个税版）", hint: "拖拽 Excel 到此处，或点击选择" }
 ];
 
-const THEME_OPTIONS: Array<{ key: ThemeKey; dot: string; labelKey: keyof (typeof COPY)["zh"] }> = [
-  { key: "mist", dot: "#12805f", labelKey: "themeMist" },
-  { key: "night", dot: "#1f2937", labelKey: "themeNight" },
-  { key: "consult", dot: "#2f61b7", labelKey: "themeConsult" },
-  { key: "amber", dot: "#c36a16", labelKey: "themeAmber" },
-  { key: "berry", dot: "#c13c8f", labelKey: "themeBerry" }
+const QUARTER_MONTHS: QuarterMonth[] = [...ALL_MONTHS];
+const YEAR_OPTIONS = Array.from({ length: 11 }, (_, index) => String(2020 + index)).map((value) => ({
+  value,
+  label: value
+}));
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1)).map((value) => ({
+  value,
+  label: `${value}月`
+}));
+const QUARTER_MONTH_OPTIONS = QUARTER_MONTHS.map((value) => ({
+  value: String(value),
+  label: cumulativeMonthLabel(value)
+}));
+const STAGE_TWO_MONTH_COLUMNS: Array<{ label: string; months: QuarterMonth[] }> = [
+  { label: "1~4月", months: [1, 2, 3, 4] },
+  { label: "5~8月", months: [5, 6, 7, 8] },
+  { label: "9~12月", months: [9, 10, 11, 12] }
 ];
 
-const FONT_OPTIONS: Array<{ key: FontKey; labelKey: keyof (typeof COPY)["zh"] }> = [
-  { key: "sans", labelKey: "fontSans" },
-  { key: "serif", labelKey: "fontSerif" },
-  { key: "kai", labelKey: "fontKai" }
-];
-
-const YEAR_OPTIONS = Array.from({ length: 11 }, (_, index) => String(2020 + index));
-const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1));
-
-function isExcel(file: File) {
-  const lower = file.name.toLowerCase();
-  return lower.endsWith(".xls") || lower.endsWith(".xlsx");
-}
-
-function isExpectedFileName(key: FileKey, fileName: string): boolean {
-  const lower = fileName.toLowerCase();
-  const slot = FILE_SPECS.find((item) => item.key === key);
-  if (!slot) return true;
-  return slot.mustInclude.every((kw) => lower.includes(kw.toLowerCase()));
-}
-
-function monthInFileName(fileName: string, month: string): boolean {
-  const m = String(Number(month));
-  if (!m || m === "0") return false;
-  return fileName.includes(`${m}\u6708`);
-}
-
-function middleEllipsis(text: string, maxLength = 30): string {
+function middleEllipsis(text: string, maxLength = 24) {
   if (!text || text.length <= maxLength) return text;
-  const keep = Math.max(4, Math.floor((maxLength - 1) / 2));
+  const keep = Math.max(6, Math.floor((maxLength - 3) / 2));
   return `${text.slice(0, keep)}...${text.slice(text.length - keep)}`;
 }
 
-export default function Page() {
-  const now = useMemo(() => new Date(), []);
-  const defaultYear = String(Math.min(2030, Math.max(2020, now.getFullYear())));
-  const [locale, setLocale] = useState<Locale>("zh");
-  const [theme, setTheme] = useState<ThemeKey>("consult");
-  const [font, setFont] = useState<FontKey>("sans");
-  const [year, setYear] = useState(defaultYear);
-  const [month, setMonth] = useState("3");
-  const [dragging, setDragging] = useState<FileKey | null>(null);
-  const [files, setFiles] = useState<FileState>({ revenue: "", u8: "", payroll: "" });
-  const [status, setStatus] = useState<ResultState>({ type: "idle", message: COPY.zh.idleStatus });
-  const [summary, setSummary] = useState<ValidationSummary>({ rows: [], notes: [] });
-  const [exportPayload, setExportPayload] = useState<ExportPayload | null>(null);
-  const [detailModal, setDetailModal] = useState<DetailModalKind>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+function monthLabel(month: QuarterMonth) {
+  return formatMonthLabel(month);
+}
 
-  const inputRefs = useRef<Record<FileKey, HTMLInputElement | null>>({ revenue: null, u8: null, payroll: null });
-  const TEXT = COPY[locale];
-  const FILE_SLOTS: Array<{ key: FileKey; label: string; mustInclude: string[] }> = useMemo(
-    () => [
-      { key: "revenue", label: locale === "zh" ? "发布额成本明细" : "Revenue Detail", mustInclude: FILE_SPECS[0].mustInclude },
-      { key: "u8", label: locale === "zh" ? "U8 运营费用" : "U8 Expense", mustInclude: FILE_SPECS[1].mustInclude },
-      { key: "payroll", label: locale === "zh" ? "法人表（扣个税版）" : "Payroll Sheet", mustInclude: FILE_SPECS[2].mustInclude }
-    ],
-    [locale]
+function keepFilesWithinRange(limitMonth: QuarterMonth, files: Partial<Record<QuarterMonth, File>>) {
+  const next: Partial<Record<QuarterMonth, File>> = {};
+  for (const month of QUARTER_MONTHS) {
+    if (month <= limitMonth && files[month]) next[month] = files[month];
+  }
+  return next;
+}
+
+function stageOneSlotTitle(key: StageOneFileKey) {
+  return STAGE_ONE_SLOTS.find((slot) => slot.key === key)?.title ?? key;
+}
+
+function stageOneFileIssue(key: StageOneFileKey, file: File | undefined, month: string) {
+  if (!file) return "";
+  if (!isStageOneSourceExcel(file)) return "只支持 .xls 或 .xlsx 文件。";
+  if (!isExpectedFileName(key, file.name)) {
+    return `文件名称疑似不匹配，请上传“${stageOneSlotTitle(key)}”。`;
+  }
+  if ((key === "u8" || key === "payroll") && !monthInFileName(file.name, month)) {
+    return `文件月份与当前报表月份不一致：当前选择 ${Number(month)}月。`;
+  }
+  return "";
+}
+
+function UsageGuideModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+
+  return (
+    <div className="modalScrim usageGuideScrim" onClick={onClose}>
+      <div className="usageGuideModal" role="dialog" aria-modal="true" aria-labelledby="usageGuideTitle" onClick={(event) => event.stopPropagation()}>
+        <div className="usageGuideHead">
+          <div>
+            <h3 id="usageGuideTitle">管理报表生成工具使用说明</h3>
+            <p>这份说明按实际工作顺序写：先把单月数据做对，再把多个单月结果汇总成累计报表和管理报告。</p>
+          </div>
+          <button type="button" className="settingsBtn usageGuideCloseBtn" onClick={onClose}>
+            关闭
+          </button>
+        </div>
+
+        <div className="usageGuideBody">
+          <section className="usageGuideSection usageGuideIntro">
+            <h4>一、这个工具是做什么的</h4>
+            <p>
+              这个工具分成两个阶段。第一阶段处理“某一个月”的来源数据，产出这个月的部门决算/部门明细结果；第二阶段处理“从 1 月累计到某个月”的多个月结果，产出当年累计汇总表、部门分月汇总表和管理报告。
+            </p>
+            <p>
+              可以把它理解成一条流水线：先把每个月的基础表做准确，再把已经确认过的月份放到第二阶段累计。第一阶段是打底，第二阶段是汇总和管理口径展示。
+            </p>
+            <div className="usageGuideFlow">
+              <span>来源表</span>
+              <b>第一阶段生成单月结果</b>
+              <b>第二阶段累计汇总</b>
+              <span>导出正式报表</span>
+            </div>
+          </section>
+
+          <section className="usageGuideSection">
+            <h4>二、开始前先确认三件事</h4>
+            <ol>
+              <li>确认报表年份和月份。第一阶段选的是单月，例如 2026 年 3 月；第二阶段选的是累计期间，例如 1~3 月。</li>
+              <li>确认文件是正式来源文件，不要混入草稿、旧版、不同月份或不同口径的文件。</li>
+              <li>尽量保留规范文件名。系统会根据文件名识别类型和月份，文件名越清楚，越不容易放错位置。</li>
+            </ol>
+            <p>文件只在浏览器当前会话里暂存，用来完成本地解析和页面切换恢复。你主动删除、清空或刷新浏览器会话后，再按实际页面状态重新上传即可。</p>
+          </section>
+
+          <section className="usageGuideSection">
+            <h4>三、第一阶段：生成当月部门明细表</h4>
+            <p>第一阶段的目标是把一个月的基础数据处理准确。进入第一阶段前，先在首页选择年份和月份，再上传这个月份对应的来源表。</p>
+            <div className="usageGuideChecklist">
+              <b>需要上传的文件</b>
+              <ul>
+                <li>发布额成本明细：主要用于读取发布额、成本、毛利和部门/业务归属。</li>
+                <li>U8 运营费用：主要用于读取费用科目、金额、部门归属和费用口径。</li>
+                <li>法人表（扣个税版）：主要用于读取工资、奖金、社保、公积金、人力成本等人员相关数据。</li>
+              </ul>
+            </div>
+            <p>如果只是想先检查某一类来源数据，可以只上传其中一份进行预校；如果要产出正式的当月部门明细结果，建议三份文件都上传齐，再点击“开始解析”。</p>
+            <p>解析完成后，先看页面右侧的状态提示和关键汇总卡片，再看每个核对区域右侧是否出现绿色对勾。绿色对勾表示当前核对项通过；如果出现警示、差异或没有通过，就需要回看月份、文件版本、来源数据或映射关系。</p>
+            <p>第一阶段的重点不是“能导出”就结束，而是要确认单月结果可信。只有单月结果已经核对通过，才建议拿去做第二阶段累计。</p>
+          </section>
+
+          <section className="usageGuideSection">
+            <h4>四、第二阶段：生成累计汇总表和管理报告</h4>
+            <p>第二阶段处理的是累计期间。比如选择 1~8 月，就表示要把 1 月到 8 月的部门决算结果放在一起，生成累计口径的汇总结果。</p>
+            <p>这里上传的文件通常是第一阶段已经生成并核对过的各月部门决算文件。你可以一次拖入多个文件，系统会从文件名识别月份，并自动放到对应月份的位置。</p>
+            <ul>
+              <li>如果当前期间是 1~8 月，系统只接收 1 月到 8 月范围内的文件。</li>
+              <li>如果同一个月份重复上传，新的文件会替换旧文件。</li>
+              <li>右侧 1~4 月、5~8 月、9~12 月只是为了方便查看归类，不代表处理逻辑不同。</li>
+              <li>上传不完整也可以先解析已有月份；但导出完整累计决算表前，建议把期间内月份补齐。</li>
+            </ul>
+            <p>解析完成后，先看顶部总览卡片：累计发布额、累计毛利、累计人力成本、累计利润或亏损。这些数字用于快速判断结果是否大体合理。</p>
+            <p>然后逐月展开“部门决算明细表核对”。每个月标题右侧的绿色对勾表示该月当前核对通过；展开后可以继续看部门映射、发布额、毛利、人力成本、利润等细项是否符合预期。</p>
+          </section>
+
+          <section className="usageGuideSection">
+            <h4>五、应该如何核对</h4>
+            <p>核对时建议按“先大后小”的顺序，不要一上来就陷入明细。</p>
+            <ol>
+              <li>先看月份和期间是否正确。很多异常不是公式问题，而是月份选错或文件放错。</li>
+              <li>再看顶部汇总数字是否符合业务直觉，例如发布额、毛利、人力成本、利润方向是否异常。</li>
+              <li>接着看绿色对勾。没有对勾或出现警示时，优先检查来源文件、文件名、月份和映射关系。</li>
+              <li>最后看展开明细，确认部门口径、费用归属和累计加总是否符合管理报表口径。</li>
+            </ol>
+            <p>如果第一阶段结果还没有确认通过，不建议直接进入第二阶段做累计；否则第二阶段只是把前面的错误继续放大。</p>
+          </section>
+
+          <section className="usageGuideSection">
+            <h4>六、导出和常见注意事项</h4>
+            <ul>
+              <li>导出按钮通常在解析成功后才会亮起。只上传文件但没有解析时，不要把旧导出结果当成新结果。</li>
+              <li>“部门分月汇总表”更适合核对每个月和每个部门的明细。</li>
+              <li>“累计决算表”更适合查看累计口径结果，并通过中间层工作表追溯每月来源。</li>
+              <li>如果结果明显不对，优先检查文件月份、文件版本、累计期间和是否重复上传了错误文件。</li>
+              <li>如果切换阶段后回到原页面，已上传文件会尽量保留；如果你主动清空或浏览器会话重置，则需要重新上传。</li>
+            </ul>
+            <p className="usageGuideSummary">推荐新人流程：选月份，上传第一阶段三份来源表，解析并核对单月结果；确认通过后，进入第二阶段上传对应月份结果，解析、逐月核对，最后导出正式报表。</p>
+          </section>
+        </div>
+      </div>
+    </div>
   );
+}
+
+export default function HomePage() {
+  const router = useTransitionRouter();
+  const defaultYear = "2026";
+  const defaultStageOneMonth = "3";
+  const defaultStageTwoMonth: QuarterMonth = parseMonthNumber(defaultStageOneMonth) ?? 3;
+
+  const [stageOneYear, setStageOneYear] = useState(defaultYear);
+  const [stageOneMonth, setStageOneMonth] = useState(defaultStageOneMonth);
+  const [stageTwoYear, setStageTwoYear] = useState(defaultYear);
+  const [stageTwoMonth, setStageTwoMonth] = useState<QuarterMonth>(defaultStageTwoMonth);
+  const [stageOneFiles, setStageOneFiles] = useState<Partial<Record<StageOneFileKey, File>>>({});
+  const [stageTwoFiles, setStageTwoFiles] = useState<Partial<Record<QuarterMonth, File>>>({});
+  const [stageTwoHint, setStageTwoHint] = useState(`当前支持一次拖入 ${cumulativeMonthLabel(defaultStageTwoMonth)} 的部门决算文件。`);
+  const [launchingStage, setLaunchingStage] = useState<"stage1" | "stage2" | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [historyKind, setHistoryKind] = useState<HistoryKind | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { theme, setTheme, font, setFont } = useWorkbenchAppearance();
+
+  const stageTwoReadyCount = QUARTER_MONTHS.filter((month) => month <= stageTwoMonth && stageTwoFiles[month]).length;
+  const stageOneHasFiles = Object.keys(stageOneFiles).length > 0;
+  const stageTwoHasFiles = QUARTER_MONTHS.some((month) => month <= stageTwoMonth && Boolean(stageTwoFiles[month]));
+  const stageOneAlreadyParsed =
+    stageOneHasFiles &&
+    peekStageOneDraft()?.parsed?.signature ===
+      stageOneDraftSignature({ year: stageOneYear, month: stageOneMonth, files: stageOneFiles });
+  const stageTwoAlreadyParsed =
+    stageTwoHasFiles &&
+    peekStageTwoDraft()?.parsed?.signature ===
+      stageTwoDraftSignature({ year: stageTwoYear, month: stageTwoMonth, files: stageTwoFiles });
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const savedLocale = window.localStorage.getItem("st-report-locale") as Locale | null;
-    const savedTheme = window.localStorage.getItem("st-report-theme") as ThemeKey | null;
-    const savedFont = window.localStorage.getItem("st-report-font") as FontKey | null;
-    if (savedLocale === "zh" || savedLocale === "en") setLocale(savedLocale);
-    if (savedTheme && THEME_OPTIONS.some((item) => item.key === savedTheme)) setTheme(savedTheme);
-    if (savedFont && FONT_OPTIONS.some((item) => item.key === savedFont)) setFont(savedFont);
+    const draft = peekStageOneDraft();
+    if (!draft) return;
+
+    if (YEAR_OPTIONS.some((option) => option.value === draft.year)) setStageOneYear(draft.year);
+    if (MONTH_OPTIONS.some((option) => option.value === String(Number(draft.month)))) setStageOneMonth(String(Number(draft.month)));
+    setStageOneFiles(draft.files);
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem("st-report-locale", locale);
-    window.localStorage.setItem("st-report-theme", theme);
-    window.localStorage.setItem("st-report-font", font);
-  }, [locale, theme, font]);
+    if (Object.keys(stageOneFiles).length === 0) return;
+    stashStageOneDraft({
+      year: stageOneYear,
+      month: stageOneMonth,
+      files: stageOneFiles
+    });
+  }, [stageOneFiles, stageOneMonth, stageOneYear]);
 
   useEffect(() => {
-    return () => {
-      if (exportPayload?.blobUrl) {
-        URL.revokeObjectURL(exportPayload.blobUrl);
-      }
-    };
-  }, [exportPayload]);
+    const draft = consumeStageTwoDraft();
+    if (!draft) return;
 
-  function setFileToInput(key: FileKey, file: File) {
-    if (!isExcel(file)) {
-      setStatus({ type: "error", message: locale === "zh" ? "只支持 .xls 或 .xlsx 文件。" : "Only .xls or .xlsx files are supported." });
-      return;
+    if (YEAR_OPTIONS.some((option) => option.value === draft.year)) setStageTwoYear(draft.year);
+    setStageTwoMonth(draft.month);
+    const nextFiles = keepFilesWithinRange(draft.month, draft.files);
+    setStageTwoFiles(nextFiles);
+    if (Object.keys(nextFiles).length > 0) {
+      const loadedText = Object.keys(nextFiles)
+        .map(Number)
+        .sort((left, right) => left - right)
+        .map((month) => monthLabel(month as QuarterMonth))
+        .join("、");
+      setStageTwoHint(`已恢复 ${loadedText} 的已上传文件。`);
     }
+    stashStageTwoDraft({ year: draft.year, month: draft.month, files: nextFiles, parsed: draft.parsed });
+  }, []);
 
-    if (!isExpectedFileName(key, file.name)) {
-      const slot = FILE_SLOTS.find((item) => item.key === key);
-      setStatus({
-        type: "error",
-        message: `${TEXT.wrongTypePrefix}${slot?.label ?? key} - ${file.name}。${TEXT.wrongTypeHint}`
-      });
-      return;
-    }
-
-    const input = inputRefs.current[key];
-    if (!input) return;
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    input.files = dt.files;
-
-    setFiles((prev) => ({ ...prev, [key]: file.name }));
-    setStatus({ type: "idle", message: TEXT.idleStatus });
+  function setStageOneFile(key: StageOneFileKey, file: File) {
+    if (!isStageOneSourceExcel(file)) return;
+    setStageOneFiles((prev) => ({ ...prev, [key]: file }));
   }
 
-  function onDrop(key: FileKey, e: DragEvent<HTMLLabelElement>) {
-    e.preventDefault();
-    setDragging(null);
-    const file = e.dataTransfer.files?.[0];
-    if (file) setFileToInput(key, file);
+  function clearStageOneFile(key: StageOneFileKey) {
+    setStageOneFiles((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      stashStageOneDraft({ year: stageOneYear, month: stageOneMonth, files: next });
+      return next;
+    });
   }
 
-  function validateBeforeSubmit() {
-    const revenueFile = inputRefs.current.revenue?.files?.[0];
-    const u8File = inputRefs.current.u8?.files?.[0];
-    const payrollFile = inputRefs.current.payroll?.files?.[0];
-
-    if (!revenueFile && !u8File && !payrollFile) {
-      return locale === "zh" ? "请至少上传 1 个 Excel 文件。" : "Please upload at least one Excel file.";
-    }
-    if (revenueFile && !isExpectedFileName("revenue", revenueFile.name)) {
-      return `${TEXT.wrongTypePrefix}${FILE_SLOTS.find((item) => item.key === "revenue")?.label ?? "revenue"} - ${revenueFile.name}。${TEXT.wrongTypeHint}`;
-    }
-
-    if (u8File) {
-      if (!isExpectedFileName("u8", u8File.name)) {
-        return `${TEXT.wrongTypePrefix}${FILE_SLOTS.find((item) => item.key === "u8")?.label ?? "u8"} - ${u8File.name}。${TEXT.wrongTypeHint}`;
-      }
-      if (!monthInFileName(u8File.name, month)) {
-        return locale === "zh"
-          ? `U8运营费用文件月份与当前参数不一致：当前月份=${month}。`
-          : `The U8 expense file month does not match the current month: ${month}.`;
-      }
-    }
-    if (payrollFile) {
-      if (!isExpectedFileName("payroll", payrollFile.name)) {
-        return `${TEXT.wrongTypePrefix}${FILE_SLOTS.find((item) => item.key === "payroll")?.label ?? "payroll"} - ${payrollFile.name}。${TEXT.wrongTypeHint}`;
-      }
-      if (!monthInFileName(payrollFile.name, month)) {
-        return locale === "zh"
-          ? `法人表文件月份与当前参数不一致：当前月份=${month}。`
-          : `The payroll file month does not match the current month: ${month}.`;
-      }
-    }
-    return "";
+  function updateStageTwoRange(nextMonth: QuarterMonth) {
+    setStageTwoMonth(nextMonth);
+    setStageTwoFiles((prev) => keepFilesWithinRange(nextMonth, prev));
+    setStageTwoHint(`当前支持一次拖入 ${cumulativeMonthLabel(nextMonth)} 的部门决算文件，重复月份会自动替换。`);
   }
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const validateMessage = validateBeforeSubmit();
-    if (validateMessage) {
-      setStatus({ type: "error", message: validateMessage });
-      return;
-    }
-
-    if (exportPayload?.blobUrl) {
-      URL.revokeObjectURL(exportPayload.blobUrl);
-      setExportPayload(null);
-    }
-
-    const formData = new FormData(e.currentTarget);
-    setStatus({ type: "loading", message: TEXT.running });
-
-    const hasRevenue = Boolean(inputRefs.current.revenue?.files?.[0]);
-    const hasU8 = Boolean(inputRefs.current.u8?.files?.[0]);
-    const hasPayroll = Boolean(inputRefs.current.payroll?.files?.[0]);
-    const fullMode = hasRevenue && hasU8 && hasPayroll;
-
-    if (!fullMode) {
-      const merged: ValidationSummary = { rows: [], notes: [] };
-      const messageParts: string[] = [];
-
-      if (hasRevenue) {
-        const revenueRes = await fetch("/api/revenue-preview", { method: "POST", body: formData });
-        if (!revenueRes.ok) {
-          const payload = (await revenueRes.json().catch(() => null)) as { error?: string } | null;
-          setStatus({ type: "error", message: payload?.error ?? TEXT.fail });
-          setSummary({ rows: [], notes: [] });
-          return;
-        }
-        const payload = (await revenueRes.json()) as { summary?: ValidationSummary; message?: string };
-        if (payload.summary?.revenuePanels) merged.revenuePanels = payload.summary.revenuePanels;
-        if (payload.summary?.revenueTotalCheck) merged.revenueTotalCheck = payload.summary.revenueTotalCheck;
-        if (Array.isArray(payload.summary?.notes)) merged.notes.push(...(payload.summary?.notes ?? []));
-        messageParts.push(payload.message ?? (locale === "zh" ? "收入成本预校成功" : "Revenue checks completed"));
-      }
-
-      if (hasU8) {
-        const u8Res = await fetch("/api/u8-preview", { method: "POST", body: formData });
-        if (!u8Res.ok) {
-          const payload = (await u8Res.json().catch(() => null)) as { error?: string } | null;
-          setStatus({ type: "error", message: payload?.error ?? TEXT.fail });
-          setSummary({ rows: [], notes: [] });
-          return;
-        }
-        const payload = (await u8Res.json()) as { summary?: ValidationSummary; message?: string };
-        if (payload.summary?.u8ControlCheck) merged.u8ControlCheck = payload.summary.u8ControlCheck;
-        if (Array.isArray(payload.summary?.notes)) merged.notes.push(...(payload.summary?.notes ?? []));
-        messageParts.push(payload.message ?? (locale === "zh" ? "U8费用预校成功" : "U8 checks completed"));
-      }
-
-      if (hasPayroll) {
-        const payrollRes = await fetch("/api/payroll-preview", { method: "POST", body: formData });
-        if (!payrollRes.ok) {
-          const payload = (await payrollRes.json().catch(() => null)) as { error?: string } | null;
-          setStatus({ type: "error", message: payload?.error ?? TEXT.fail });
-          setSummary({ rows: [], notes: [] });
-          return;
-        }
-        const payload = (await payrollRes.json()) as { summary?: ValidationSummary; message?: string };
-        if (Array.isArray(payload.summary?.rows)) merged.rows = [...merged.rows, ...(payload.summary?.rows ?? [])];
-        if (Array.isArray(payload.summary?.notes)) merged.notes.push(...(payload.summary?.notes ?? []));
-        messageParts.push(payload.message ?? (locale === "zh" ? "法人表预校成功" : "Payroll checks completed"));
-      }
-
-      setSummary(merged);
-      setStatus({ type: "ok", message: messageParts.join("；") || TEXT.idleStatus });
-      return;
-    }
-
-    const response = await fetch("/api/dept-monthly", { method: "POST", body: formData });
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      setStatus({ type: "error", message: payload?.error ?? TEXT.fail });
-      setSummary({ rows: [], notes: [] });
-      return;
-    }
-
-    const summaryHeader = response.headers.get("X-Validation-Summary");
-    if (!summaryHeader) {
-      setSummary({ rows: [], notes: [] });
-    } else {
-      try {
-        setSummary(JSON.parse(decodeURIComponent(summaryHeader)) as ValidationSummary);
-      } catch {
-        setSummary({ rows: [], notes: [] });
-      }
-    }
-
-    const blob = await response.blob();
-    const fileName =
-      response.headers.get("X-Output-Filename") ??
-      `${year}\u5e74${String(month).padStart(2, "0")}\u6708\u90e8\u95e8\u51b3\u7b97.xlsx`;
-    const blobUrl = URL.createObjectURL(blob);
-    setExportPayload({ fileName, blobUrl });
-
-    setStatus({ type: "ok", message: `${TEXT.okPrefix}${fileName}` });
+  function removeStageTwoMonthFile(month: QuarterMonth) {
+    setStageTwoFiles((prev) => {
+      const next = { ...prev };
+      delete next[month];
+      return next;
+    });
+    setStageTwoHint(`${monthLabel(month)} 文件已移除。`);
   }
 
-  async function exportResultFile() {
-    if (exportPayload) {
-      const a = document.createElement("a");
-      a.href = exportPayload.blobUrl;
-      a.download = exportPayload.fileName;
-      a.click();
-      return;
-    }
+  function clearStageTwoGroup(months: QuarterMonth[]) {
+    const monthsInRange = months.filter((month) => month <= stageTwoMonth && Boolean(stageTwoFiles[month]));
+    if (monthsInRange.length === 0) return;
 
-    if (!canExport) return;
-    setStatus({
-      type: "loading",
-      message: locale === "zh" ? "正在导出部门明细 Excel，请稍候..." : "Exporting the Excel workbook..."
+    setStageTwoFiles((prev) => {
+      const next = { ...prev };
+      for (const month of monthsInRange) delete next[month];
+      return next;
     });
 
-    const formData = new FormData();
-    formData.append("year", year);
-    formData.append("month", month);
-    const revenueFile = inputRefs.current.revenue?.files?.[0];
-    const u8File = inputRefs.current.u8?.files?.[0];
-    const payrollFile = inputRefs.current.payroll?.files?.[0];
-    if (revenueFile) formData.append("revenue", revenueFile);
-    if (u8File) formData.append("u8", u8File);
-    if (payrollFile) formData.append("payroll", payrollFile);
+    const clearedText = monthsInRange.map((month) => monthLabel(month)).join("、");
+    setStageTwoHint(`已清空 ${clearedText} 的已上传文件。`);
+  }
 
-    const response = await fetch("/api/dept-export", { method: "POST", body: formData });
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      setStatus({ type: "error", message: payload?.error ?? TEXT.fail });
+  function acceptStageTwoFiles(fileList: FileList | File[]) {
+    const accepted: QuarterMonth[] = [];
+    const updates: Partial<Record<QuarterMonth, File>> = {};
+    let skippedOutOfRange = 0;
+    let skippedInvalid = 0;
+
+    for (const file of Array.from(fileList)) {
+      if (!isStageTwoMonthlyExcel(file)) {
+        skippedInvalid += 1;
+        continue;
+      }
+
+      const detectedMonth = extractMonthFromFileName(file.name);
+      if (!detectedMonth || detectedMonth > stageTwoMonth) {
+        skippedOutOfRange += 1;
+        continue;
+      }
+
+      updates[detectedMonth] = file;
+      accepted.push(detectedMonth);
+    }
+
+    if (accepted.length > 0) {
+      setStageTwoFiles((prev) => ({ ...prev, ...updates }));
+    }
+
+    if (accepted.length > 0) {
+      const acceptedText = Array.from(new Set(accepted))
+        .sort((left, right) => left - right)
+        .map((month) => monthLabel(month))
+        .join("、");
+      const skippedTotal = skippedOutOfRange + skippedInvalid;
+      setStageTwoHint(
+        skippedTotal > 0
+          ? `已加入 ${acceptedText}；另有 ${skippedTotal} 个文件因月份超出 ${cumulativeMonthLabel(stageTwoMonth)} 或格式不符被跳过。`
+          : `已加入 ${acceptedText}，后续重复上传同月份时会直接替换。`
+      );
       return;
     }
 
-    const blob = await response.blob();
-    const encodedName = response.headers.get("X-Output-Filename");
-    let fileName = `${year}年${String(month).padStart(2, "0")}月部门决算.xlsx`;
-    if (encodedName) {
-      try {
-        fileName = decodeURIComponent(encodedName);
-      } catch {
-        fileName = encodedName;
-      }
+    if (skippedOutOfRange > 0 || skippedInvalid > 0) {
+      setStageTwoHint(`未接收新文件。请确认文件名里包含月份，并且月份不晚于 ${cumulativeMonthLabel(stageTwoMonth)}。`);
     }
-    const blobUrl = URL.createObjectURL(blob);
-    setExportPayload({ fileName, blobUrl });
-
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = fileName;
-    a.click();
-    setStatus({ type: "ok", message: `${TEXT.okPrefix}${fileName}` });
   }
 
-  const completeCount = FILE_SLOTS.filter((slot) => files[slot.key]).length;
-  const payrollRows = summary.rows.filter((item) => item.metric.startsWith("\u6cd5\u4eba\u8868"));
-  const tableRows =
-    payrollRows.length > 0
-      ? payrollRows
-      : [
-          { metric: locale === "zh" ? "法人表-提成" : "Payroll-Commission", source: TEXT.pending, target: TEXT.pending, diff: TEXT.pending, status: "pending" as const },
-          { metric: locale === "zh" ? "法人表-工资" : "Payroll-Wages", source: TEXT.pending, target: TEXT.pending, diff: TEXT.pending, status: "pending" as const },
-          { metric: locale === "zh" ? "法人表-裁撤成本" : "Payroll-Layoff", source: TEXT.pending, target: TEXT.pending, diff: TEXT.pending, status: "pending" as const },
-          { metric: locale === "zh" ? "法人表-社保" : "Payroll-Social Insurance", source: TEXT.pending, target: TEXT.pending, diff: TEXT.pending, status: "pending" as const },
-          { metric: locale === "zh" ? "法人表-奖惩基金" : "Payroll-Rewards", source: TEXT.pending, target: TEXT.pending, diff: TEXT.pending, status: "pending" as const }
-        ];
+  function onStageOneMonthChange(value: string) {
+    setStageOneMonth(value);
+    const syncedMonth = parseMonthNumber(value);
+    if (syncedMonth) updateStageTwoRange(syncedMonth);
+  }
 
-  const defaultRevenuePanels: RevenuePanel[] = [
-    { name: locale === "zh" ? "泡泡网" : "Pcpop", sourcePublish: NaN, sourceCost: NaN, targetPublish: NaN, targetCost: NaN },
-    { name: "IT168", sourcePublish: NaN, sourceCost: NaN, targetPublish: NaN, targetCost: NaN },
-    { name: "UX", sourcePublish: NaN, sourceCost: NaN, targetPublish: NaN, targetCost: NaN },
-    { name: "ITPUB", sourcePublish: NaN, sourceCost: NaN, targetPublish: NaN, targetCost: NaN }
-  ];
-  const revenuePanels = summary.revenuePanels && summary.revenuePanels.length === 4 ? summary.revenuePanels : defaultRevenuePanels;
-  const revenueTotal: RevenueTotalCheck =
-    summary.revenueTotalCheck ??
-    ({
-      sourcePublish: NaN,
-      sourceCost: NaN,
-      targetPublish: NaN,
-      targetCost: NaN,
-      diffPublish: NaN,
-      diffCost: NaN,
-      status: "pending"
-    } as RevenueTotalCheck);
-  const defaultU8ControlCheck: U8ControlCheck = {
-    sourceControlTotal: NaN,
-    sourceMappedTotal: NaN,
-    sourceMappedFinanceTotal: NaN,
-    operatingPickTotal: NaN,
-    operatingNonPickTotal: NaN,
-    nonOperatingPickTotal: NaN,
-    nonOperatingNonPickTotal: NaN,
-    bucketTotal: NaN,
-    targetWrittenTotal: NaN,
-    diffControlVsMapped: NaN,
-    diffMappedVsTarget: NaN,
-    diffControlVsTarget: NaN,
-    status: "pending",
-    sheetRows: []
-  };
-  const u8Control = summary.u8ControlCheck ?? defaultU8ControlCheck;
-  const hasRevenuePreview = revenuePanels.some(
-    (item) => Number.isFinite(item.sourcePublish) || Number.isFinite(item.sourceCost)
-  );
-  const hasU8Preview =
-    Number.isFinite(u8Control.sourceControlTotal) ||
-    Number.isFinite(u8Control.bucketTotal) ||
-    u8Control.sheetRows.length > 0;
-  const hasLaborPreview = tableRows.some((row) => row.status !== "pending");
-  const payrollStatus: "pass" | "warn" | "pending" =
-    tableRows.some((row) => row.status === "warn")
-      ? "warn"
-      : tableRows.some((row) => row.status === "pass")
-        ? "pass"
-        : "pending";
-  const canExport = Boolean(exportPayload) || hasRevenuePreview || hasU8Preview || hasLaborPreview;
-  const revenueCardPublishTotal = revenuePanels.reduce(
-    (sum, item) => sum + (Number.isFinite(item.sourcePublish) ? item.sourcePublish : 0),
-    0
-  );
-  const revenueCardCostTotal = revenuePanels.reduce(
-    (sum, item) => sum + (Number.isFinite(item.sourceCost) ? item.sourceCost : 0),
-    0
-  );
+  function onStageOneDrop(key: StageOneFileKey, event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDraggingKey(null);
+    const file = event.dataTransfer.files?.[0];
+    if (file) setStageOneFile(key, file);
+  }
 
-  function fmtCell(value: string) {
-    const num = Number(value);
-    if (Number.isFinite(num)) {
-      return num.toLocaleString(locale === "zh" ? "zh-CN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function onStageTwoDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDraggingKey(null);
+    if (event.dataTransfer.files?.length) acceptStageTwoFiles(event.dataTransfer.files);
+  }
+
+  function onPickStageOne(key: StageOneFileKey, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (file) setStageOneFile(key, file);
+    event.currentTarget.value = "";
+  }
+
+  function onPickStageTwo(event: ChangeEvent<HTMLInputElement>) {
+    if (event.target.files?.length) acceptStageTwoFiles(event.target.files);
+    event.currentTarget.value = "";
+  }
+
+  function launchStageOne() {
+    stashStageOneDraft({
+      year: stageOneYear,
+      month: stageOneMonth,
+      files: stageOneFiles
+    });
+
+    setLaunchingStage("stage1");
+    const autoRun = stageOneHasFiles && !stageOneAlreadyParsed ? "&autoRun=1" : "";
+    router.push(`/stage-one?year=${encodeURIComponent(stageOneYear)}&month=${encodeURIComponent(stageOneMonth)}${autoRun}`);
+  }
+
+  function launchStageTwo() {
+    stashStageTwoDraft({
+      year: stageTwoYear,
+      month: stageTwoMonth,
+      files: stageTwoFiles
+    });
+
+    setLaunchingStage("stage2");
+    const autoRun = stageTwoHasFiles && !stageTwoAlreadyParsed ? "&autoRun=1" : "";
+    router.push(`/dept-by-month?year=${encodeURIComponent(stageTwoYear)}&month=${stageTwoMonth}${autoRun}`);
+  }
+
+  function applyStageOneHistory(record: HistoryRecord, loadedFiles: Record<string, File>) {
+    const nextFiles: Partial<Record<StageOneFileKey, File>> = {};
+    for (const slot of STAGE_ONE_SLOTS) {
+      const file = loadedFiles[slot.key];
+      if (file && isStageOneSourceExcel(file)) nextFiles[slot.key] = file;
     }
-    return value;
-  }
-
-  function fmtNum(value: number) {
-    if (!Number.isFinite(value)) return TEXT.pending;
-    return value.toLocaleString(locale === "zh" ? "zh-CN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function statusHeadline(kind: "revenue" | "u8", statusValue: "pass" | "warn" | "pending") {
-    if (kind === "revenue") {
-      if (statusValue === "pass") return `${TEXT.revenueTotalPass} ✅`;
-      if (statusValue === "warn") return `${TEXT.revenueTotalWarn} ❌`;
-      return TEXT.totalCheckCol;
+    if (record.year) setStageOneYear(String(record.year));
+    if (record.month) {
+      const nextMonth = String(record.month);
+      setStageOneMonth(nextMonth);
+      const syncedMonth = parseMonthNumber(nextMonth);
+      if (syncedMonth) updateStageTwoRange(syncedMonth);
     }
-    if (statusValue === "pass") return `${TEXT.u8TotalPass} ✅`;
-    if (statusValue === "warn") return `${TEXT.u8TotalWarn} ❌`;
-    return TEXT.u8TotalCheck;
+    setStageOneFiles(nextFiles);
+    stashStageOneDraft({ year: String(record.year), month: String(record.month ?? stageOneMonth), files: nextFiles });
   }
 
-  function payrollHeadline(statusValue: "pass" | "warn" | "pending") {
-    if (statusValue === "pass") return locale === "zh" ? "人工成本核对一致 ✅" : "Payroll checks passed ✅";
-    if (statusValue === "warn") return locale === "zh" ? "人工成本核对不一致 ❌" : "Payroll checks failed ❌";
-    return locale === "zh" ? "人工成本总核对" : "Payroll Total Check";
+  function applyStageTwoHistory(record: HistoryRecord, loadedFiles: Record<string, File>) {
+    const endMonth = parseMonthNumber(String(record.endMonth ?? record.month ?? stageTwoMonth)) ?? stageTwoMonth;
+    const nextFiles: Partial<Record<QuarterMonth, File>> = {};
+    for (const fileEntry of record.files) {
+      const month = parseMonthNumber(String(fileEntry.month));
+      const file = loadedFiles[fileEntry.key];
+      if (month && file && isStageTwoMonthlyExcel(file)) nextFiles[month] = file;
+    }
+    setStageTwoYear(String(record.year));
+    setStageTwoMonth(endMonth);
+    setStageTwoFiles(keepFilesWithinRange(endMonth, nextFiles));
+    const loadedText = Object.keys(nextFiles)
+      .map(Number)
+      .sort((left, right) => left - right)
+      .map((month) => formatMonthLabel(month as QuarterMonth))
+      .join("、");
+    setStageTwoHint(loadedText ? `已从历史记录加载 ${loadedText} 的部门决算文件。` : "历史记录已加载，但没有找到可用文件。");
+    stashStageTwoDraft({ year: String(record.year), month: endMonth, files: keepFilesWithinRange(endMonth, nextFiles) });
   }
 
-  function companyStatusMark(statusValue: "pass" | "warn" | "pending") {
-    if (statusValue === "pass") return "✅";
-    if (statusValue === "warn") return "❌";
-    return "";
+  function openDashboardHistory(record: HistoryRecord) {
+    setHistoryKind(null);
+    router.push(`/management-dashboard?historyId=${encodeURIComponent(record.id)}`);
   }
 
   return (
-    <main className={`app appShell theme-${theme} font-${font}`} lang={locale}>
-      <header className="topCard">
-        <div className="topMeta">
-          <div className="safeTag">{TEXT.safeTag}</div>
-          <button type="button" className="settingsBtn" onClick={() => setSettingsOpen(true)} aria-label={TEXT.settingsOpen}>
-            <span className="settingsIcon">⚙</span>
-            <span>{TEXT.settings}</span>
+    <WorkbenchFrame
+      theme={theme}
+      font={font}
+      lang="zh-CN"
+      mainClassName="workbenchHome"
+      safeTag="本地处理，不上传云端"
+      title={
+        <span className="homeFrameTitle">
+          <img className="homeFrameLogo" src="/shengtuo-logo-tuned.svg" alt="盛拓传媒" />
+          <span>盛拓传媒管理报表生成引擎</span>
+        </span>
+      }
+      topActions={
+        <>
+          <button type="button" className="settingsBtn guideBtn" onClick={() => setGuideOpen(true)} aria-label="打开使用说明">
+            <span>使用说明</span>
           </button>
-        </div>
-        <h1>{TEXT.title}</h1>
-        <div className="topSignature">{TEXT.poweredBy}</div>
-      </header>
-
-      <form className="workArea" onSubmit={onSubmit}>
-        <section className="leftPane">
-          <div className="panel">
-            <div className="panelHead">
-              <h2>{TEXT.leftTitle}</h2>
-              <div className="counter">
-                {completeCount}/3 <span>{TEXT.filesReady}</span>
+          <button type="button" className="settingsBtn" onClick={() => setSettingsOpen(true)} aria-label="打开设置">
+            <span className="settingsIcon">⚙</span>
+            <span>设置</span>
+          </button>
+        </>
+      }
+    >
+      <section className="homeOpenStageStack">
+        <article className="panel homeOpenStage">
+          <div className="homeOpenStageHead">
+            <div className="homeStageCopy">
+              <span className="homeStageNo">01</span>
+              <div>
+                <h2>第一阶段 · 生成当月部门明细表</h2>
               </div>
             </div>
 
-            <div className="ymRow">
-              <h3>{TEXT.ymTitle}</h3>
-              <div className="ymInline">
-                <label>
-                  <span>{TEXT.year}</span>
-                  <select name="year" value={year} onChange={(e) => setYear(e.target.value)} required>
-                    {YEAR_OPTIONS.map((optionYear) => (
-                      <option key={optionYear} value={optionYear}>
-                        {optionYear}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{TEXT.month}</span>
-                  <select name="month" value={month} onChange={(e) => setMonth(e.target.value)} required>
-                    {MONTH_OPTIONS.map((optionMonth) => (
-                      <option key={optionMonth} value={optionMonth}>
-                        {optionMonth}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+            <div className="homeStageControls">
+              <div className="homePeriodInline">
+                <span>报表月份</span>
+                <AnimatedSelect value={stageOneYear} options={YEAR_OPTIONS} onChange={setStageOneYear} ariaLabel="第一阶段年份" />
+                <AnimatedSelect value={stageOneMonth} options={MONTH_OPTIONS} onChange={onStageOneMonthChange} ariaLabel="第一阶段月份" />
               </div>
-            </div>
-
-            <div className="dropList">
-              {FILE_SLOTS.map((slot) => (
-                <div key={slot.key} className="dropItem">
-                    <div className="dropHead">
-                      <div className="dropTitle" title={slot.label}>{slot.label}</div>
-                      <div className={`fileTag ${files[slot.key] ? "ready" : ""}`} title={files[slot.key] || TEXT.notSelected}>
-                        {files[slot.key] ? middleEllipsis(files[slot.key]) : TEXT.notSelected}
-                      </div>
-                    </div>
-                  <label
-                    className={`dropZone ${dragging === slot.key ? "active" : ""} ${files[slot.key] ? "ready" : ""}`}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDragging(slot.key);
-                    }}
-                    onDragLeave={() => setDragging(null)}
-                    onDrop={(e) => onDrop(slot.key, e)}
-                  >
-                    <input
-                      ref={(node) => {
-                        inputRefs.current[slot.key] = node;
-                      }}
-                      name={slot.key}
-                      type="file"
-                      accept=".xls,.xlsx"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) setFileToInput(slot.key, file);
-                      }}
-                    />
-                    <span className="dropHint">{TEXT.dropHint}</span>
-                    <span className="pickBtn">{TEXT.pick}</span>
-                  </label>
-                </div>
-              ))}
-            </div>
-
-            <div className="runRow">
-              <button type="submit" disabled={status.type === "loading"}>
-                {status.type === "loading" ? TEXT.running : TEXT.runButton}
-              </button>
             </div>
           </div>
-        </section>
 
-        <section className="rightPane">
-          <div className="panel resultPanel">
-            <div className="resultHead">
-              <div>
-                <h2>{TEXT.rightTitle}</h2>
-                {TEXT.rightDesc ? <p className="panelDesc">{TEXT.rightDesc}</p> : null}
+          <div className="homeStageFlow">
+            <div className="homeStageContent">
+              <div className="homeInlineDropRail homeInlineDropRail3">
+                {STAGE_ONE_SLOTS.map((slot) => {
+                  const file = stageOneFiles[slot.key];
+                  const issue = stageOneFileIssue(slot.key, file, stageOneMonth);
+                  return (
+                    <div key={slot.key} className={`dropItem homeDropItem stageOneDropItem ${issue ? "hasIssue" : ""}`}>
+                      <div className="dropHead">
+                        <div className="dropTitle" title={slot.title}>
+                          {slot.title}
+                        </div>
+                        <div className={`fileTag ${file ? "ready" : ""} ${issue ? "warn" : ""}`} title={file?.name ?? "未选择文件"}>
+                          {issue ? "需确认" : file ? "已选择文件" : "未选择文件"}
+                        </div>
+                      </div>
+
+                      <label
+                        className={`dropZone ${draggingKey === slot.key ? "active" : ""} ${file ? "ready hasFile" : ""} ${issue ? "issue" : ""}`}
+                        onDragOver={(event) => {
+                          event.preventDefault();
+                          setDraggingKey(slot.key);
+                        }}
+                        onDragLeave={() => setDraggingKey(null)}
+                        onDrop={(event) => onStageOneDrop(slot.key, event)}
+                      >
+                        <input type="file" accept={STAGE_ONE_SOURCE_ACCEPT} onChange={(event) => onPickStageOne(slot.key, event)} />
+                        {file ? (
+                          <>
+                            <button
+                              type="button"
+                              className="dropClearBtn"
+                              aria-label={`清除${slot.title}`}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                clearStageOneFile(slot.key);
+                              }}
+                            >
+                              清除
+                            </button>
+                            <span className="dropReadyMark">已放入文件</span>
+                            <strong className="dropFileName" title={file.name}>
+                              {middleEllipsis(file.name, 42)}
+                            </strong>
+                            <span className="dropReplaceHint">再次拖入或选择文件以替换当前文件</span>
+                            <span className="pickBtn pickBtnCompact">更换文件</span>
+                            {issue ? <span className="dropIssueHint">{issue}</span> : null}
+                          </>
+                        ) : (
+                          <>
+                            <span className="dropHint">{slot.hint}</span>
+                            <span className="pickBtn">选择文件</span>
+                          </>
+                        )}
+                      </label>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="resultActions">
-                <button
-                  type="button"
-                  className="exportBtn"
-                  onClick={() => {
-                    void exportResultFile();
+            </div>
+
+            <div className="homeRailAction">
+              <div className="homeHistoryActionStack">
+                <button type="button" className="homeLaunchBtn" onClick={launchStageOne} disabled={launchingStage !== null}>
+                  <span>{stageOneAlreadyParsed ? "进入第一阶段" : "开始解析"}</span>
+                  <ArrowIcon direction="right" />
+                </button>
+                <button type="button" className="homeHistoryBtn" onClick={() => setHistoryKind("stage1")}>
+                  加载历史记录
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article className="panel homeOpenStage">
+          <div className="homeOpenStageHead">
+            <div className="homeStageCopy">
+              <span className="homeStageNo">02</span>
+              <div>
+                <h2>第二阶段 · 生成当年累计汇总表和管理报告</h2>
+              </div>
+            </div>
+
+            <div className="homeStageControls">
+              <div className="homePeriodInline">
+                <span>报表期间</span>
+                <AnimatedSelect value={stageTwoYear} options={YEAR_OPTIONS} onChange={setStageTwoYear} ariaLabel="第二阶段年份" />
+                <AnimatedSelect
+                  value={String(stageTwoMonth)}
+                  options={QUARTER_MONTH_OPTIONS}
+                  onChange={(value) => {
+                    const nextMonth = parseMonthNumber(value) ?? stageTwoMonth;
+                    updateStageTwoRange(nextMonth);
                   }}
-                  disabled={!canExport}
-                  title={!canExport ? TEXT.exportDisabled : TEXT.exportBtn}
-                >
-                  {TEXT.exportBtn}
-                </button>
+                  ariaLabel="第二阶段累计月份"
+                />
               </div>
             </div>
+          </div>
 
-            <div className={`statusLine ${status.type}`}>
-              <strong>{TEXT.statusTitle}</strong>
-              <span>{status.message}</span>
-            </div>
-
-            <div className="checkTableWrap">
-              <div className="revenueWrap">
-                <div className="u8CheckHead">
-                  <h3>{TEXT.revenueTitle}</h3>
-                  <div className="headlineActions">
-                    <span className={`checkHeadline ${revenueTotal.status}`}>{statusHeadline("revenue", revenueTotal.status)}</span>
-                    <button type="button" className="detailTrigger" onClick={() => setDetailModal("revenue")}>
-                      {TEXT.detailLink}
-                    </button>
+          <div className="homeStageFlow">
+            <div className="homeStageContent">
+              <div className="homeStageTwoLayout">
+                <div className="dropItem homeDropItem homeStageTwoDropCard">
+                  <div className="dropHead">
+                    <div className="dropTitle">上传 {cumulativeMonthLabel(stageTwoMonth)} 部门决算</div>
+                    <div className={`fileTag ${stageTwoReadyCount > 0 ? "ready" : ""}`} title={stageTwoReadyCount > 0 ? `${stageTwoReadyCount}/${stageTwoMonth} 已上传` : "尚未上传文件"}>
+                      {stageTwoReadyCount > 0 ? `${stageTwoReadyCount}/${stageTwoMonth} 已上传` : "尚未上传文件"}
+                    </div>
                   </div>
-                </div>
-                <div className="revenueGrid">
-                  {revenuePanels.map((item) => (
-                    <article key={item.name} className="bizCard">
-                      <h4>{item.name}</h4>
-                      <div className="bizRow inline">
-                        <span>{TEXT.publishAmount}</span>
-                        <strong>{fmtNum(item.sourcePublish)}</strong>
-                      </div>
-                      <div className="bizRow inline">
-                        <span>{TEXT.totalCost}</span>
-                        <strong>{fmtNum(item.sourceCost)}</strong>
-                      </div>
-                    </article>
-                  ))}
 
-                  <article className={`bizCard totalCard ${revenueTotal.status}`}>
-                    <div className="totalCardHead">
-                      <h4>{TEXT.bizPublishTotal}</h4>
-                    </div>
-                    <div className="bizGroup compact">
-                      <div className="bizRow inline">
-                        <span>{TEXT.totalIncome}</span>
-                        <strong>{fmtNum(revenueCardPublishTotal)}</strong>
-                      </div>
-                      <div className="bizRow inline">
-                        <span>{TEXT.totalCostLabel}</span>
-                        <strong>{fmtNum(revenueCardCostTotal)}</strong>
-                      </div>
-                    </div>
-                  </article>
-                </div>
-              </div>
+                  <label
+                    className={`dropZone homeStageTwoDropZone ${draggingKey === "stage-two-bulk" ? "active" : ""} ${stageTwoReadyCount > 0 ? "ready" : ""}`}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      setDraggingKey("stage-two-bulk");
+                    }}
+                    onDragLeave={() => setDraggingKey(null)}
+                    onDrop={onStageTwoDrop}
+                  >
+                    <input type="file" accept={STAGE_TWO_MONTHLY_ACCEPT} multiple onChange={onPickStageTwo} />
+                    <span className="dropHint">一次拖入或选择多个月份的部门决算，系统会按文件名识别月份，并自动替换重复月份。</span>
+                    <span className="pickBtn">批量选择文件</span>
+                  </label>
 
-              <div className={`u8CheckWrap ${u8Control.status}`}>
-                <div className="u8CheckHead">
-                  <h3>{TEXT.u8Title}</h3>
-                  <div className="headlineActions">
-                    <span className={`checkHeadline ${u8Control.status}`}>{statusHeadline("u8", u8Control.status)}</span>
-                    <button type="button" className="detailTrigger" onClick={() => setDetailModal("u8")}>
-                      {TEXT.detailLink}
-                    </button>
-                  </div>
+                  <p className="homeStageTwoHint">{stageTwoHint}</p>
                 </div>
-                <div className="u8FiveGrid">
-                  <article className="bizCard">
-                    <h4>{TEXT.u8OperatingPick}</h4>
-                    <div className="bizRow inline">
-                      <span>{TEXT.sourceData}</span>
-                      <strong>{fmtNum(u8Control.operatingPickTotal)}</strong>
-                    </div>
-                  </article>
-                  <article className="bizCard">
-                    <h4>{TEXT.u8OperatingNonPick}</h4>
-                    <div className="bizRow inline">
-                      <span>{TEXT.sourceData}</span>
-                      <strong>{fmtNum(u8Control.operatingNonPickTotal)}</strong>
-                    </div>
-                  </article>
-                  <article className="bizCard">
-                    <h4>{TEXT.u8NonOperatingPick}</h4>
-                    <div className="bizRow inline">
-                      <span>{TEXT.sourceData}</span>
-                      <strong>{fmtNum(u8Control.nonOperatingPickTotal)}</strong>
-                    </div>
-                  </article>
-                  <article className="bizCard">
-                    <h4>{TEXT.u8NonOperatingNonPick}</h4>
-                    <div className="bizRow inline">
-                      <span>{TEXT.sourceData}</span>
-                      <strong>{fmtNum(u8Control.nonOperatingNonPickTotal)}</strong>
-                    </div>
-                  </article>
-                  <article className={`bizCard totalCard ${u8Control.status}`}>
-                    <div className="totalCardHead compactHead">
-                      <h4>{TEXT.u8ExpenseTotal}</h4>
-                    </div>
-                    <div className="bizRow inline totalInline">
-                      <span>{TEXT.u8ExpenseTotal}</span>
-                      <strong>{fmtNum(u8Control.bucketTotal)}</strong>
-                    </div>
-                  </article>
-                </div>
-                <details className="u8DetailBox">
-                  <summary>{TEXT.detailToggle}</summary>
-                  <table className="checkTable compactTable">
-                    <thead>
-                      <tr>
-                        <th>{TEXT.company}</th>
-                        <th>{TEXT.u8OperatingPick}</th>
-                        <th>{TEXT.u8OperatingNonPick}</th>
-                        <th>{TEXT.u8NonOperatingPick}</th>
-                        <th>{TEXT.u8NonOperatingNonPick}</th>
-                        <th>{TEXT.u8BucketTotal}</th>
-                        <th>{TEXT.controlTotal}</th>
-                        <th>{TEXT.diff}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {u8Control.sheetRows.length > 0 ? (
-                        u8Control.sheetRows.map((item) => (
-                          <tr key={item.sheet}>
-                            <td>
-                              <span className="companyCell">
-                                <span>{item.sheet}</span>
-                                {companyStatusMark(item.status) ? (
-                                  <span className={`companyMark ${item.status}`}>{companyStatusMark(item.status)}</span>
-                                ) : null}
-                              </span>
-                            </td>
-                            <td className="num">{fmtNum(item.operatingPick)}</td>
-                            <td className="num">{fmtNum(item.operatingNonPick)}</td>
-                            <td className="num">{fmtNum(item.nonOperatingPick)}</td>
-                            <td className="num">{fmtNum(item.nonOperatingNonPick)}</td>
-                            <td className="num">{fmtNum(item.totalCheck)}</td>
-                            <td className="num">{fmtNum(item.controlTotal)}</td>
-                            <td className="num">{fmtNum(item.diff)}</td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td>{TEXT.pending}</td>
-                          <td className="num">{TEXT.pending}</td>
-                          <td className="num">{TEXT.pending}</td>
-                          <td className="num">{TEXT.pending}</td>
-                          <td className="num">{TEXT.pending}</td>
-                          <td className="num">{TEXT.pending}</td>
-                          <td className="num">{TEXT.pending}</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </details>
-              </div>
 
-              <div className="u8CheckHead">
-                <h3>{TEXT.laborTitle}</h3>
-                <div className="headlineActions">
-                  <span className={`checkHeadline ${payrollStatus}`}>{payrollHeadline(payrollStatus)}</span>
+                <div className="homeStageTwoBoard">
+                  {STAGE_TWO_MONTH_COLUMNS.map((group) => {
+                    const items = group.months
+                      .filter((month) => month <= stageTwoMonth && Boolean(stageTwoFiles[month]))
+                      .map((month) => ({ month, file: stageTwoFiles[month]! }));
+
+                    return (
+                      <section key={group.label} className="homeStageTwoColumn">
+                        <div className="homeStageTwoColumnHead">
+                          <strong>{group.label}</strong>
+                          {items.length > 0 ? (
+                            <button
+                              type="button"
+                              className="homeStageTwoClearBtn"
+                              onClick={() => clearStageTwoGroup(group.months)}
+                            >
+                              清空
+                            </button>
+                          ) : null}
+                        </div>
+                        <div className="homeStageTwoFileStack">
+                          {items.length > 0 ? (
+                            items.map(({ month, file }) => (
+                              <article key={month} className="homeStageTwoFileItem" title={file.name}>
+                                <span className="homeStageTwoFileMonth">{monthLabel(month)}</span>
+                                <strong className="homeStageTwoFileName">{middleEllipsis(file.name, 30)}</strong>
+                                <button
+                                  type="button"
+                                  className="homeStageTwoFileClose"
+                                  aria-label={`移除${monthLabel(month)}文件`}
+                                  onClick={() => removeStageTwoMonthFile(month)}
+                                >
+                                  ×
+                                </button>
+                              </article>
+                            ))
+                          ) : (
+                            <div className="homeStageTwoEmpty">暂无文件</div>
+                          )}
+                        </div>
+                      </section>
+                    );
+                  })}
                 </div>
               </div>
-
-              <table className="checkTable">
-                <thead>
-                  <tr>
-                    <th>{TEXT.metric}</th>
-                    <th>{TEXT.source}</th>
-                    <th>{TEXT.target}</th>
-                    <th>{TEXT.diff}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableRows.map((row) => (
-                    <tr key={row.metric}>
-                      <td>{row.metric}</td>
-                      <td className="num">{fmtCell(row.source)}</td>
-                      <td className="num">{fmtCell(row.target)}</td>
-                      <td className="num">{fmtCell(row.diff)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
             </div>
 
-          </div>
-        </section>
-      </form>
-
-      {detailModal ? (
-        <div className="modalScrim" onClick={() => setDetailModal(null)}>
-          <div className="detailModal" onClick={(e) => e.stopPropagation()}>
-            <div className="detailModalHead">
-              <div>
-                <h3>{detailModal === "revenue" ? TEXT.detailTitleRevenue : TEXT.detailTitleU8}</h3>
-                <p>
-                  {detailModal === "revenue"
-                    ? statusHeadline("revenue", revenueTotal.status)
-                    : statusHeadline("u8", u8Control.status)}
-                </p>
-              </div>
-              <button type="button" className="modalClose" onClick={() => setDetailModal(null)}>
-                {TEXT.modalClose}
-              </button>
-            </div>
-
-            {detailModal === "revenue" ? (
-              <div className="detailModalBody">
-                <div className="detailTableWrap">
-                  <table className="checkTable detailTable">
-                    <thead>
-                      <tr>
-                        <th>{TEXT.company}</th>
-                        <th>{TEXT.detailSourceTotal}</th>
-                        <th>{TEXT.detailTargetTotal}</th>
-                        <th>{TEXT.detailDifference}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {revenuePanels.map((item) => (
-                        <tr key={`${item.name}-publish`}>
-                          <td>{`${item.name}-${TEXT.publishAmount}`}</td>
-                          <td className="num">{fmtNum(item.sourcePublish)}</td>
-                          <td className="num">{fmtNum(item.targetPublish)}</td>
-                          <td className="num">{fmtNum(item.targetPublish - item.sourcePublish)}</td>
-                        </tr>
-                      ))}
-                      <tr className="detailSummaryRow">
-                        <td>{TEXT.totalIncome}</td>
-                        <td className="num">{fmtNum(revenueTotal.sourcePublish)}</td>
-                        <td className="num">{fmtNum(revenueTotal.targetPublish)}</td>
-                        <td className="num">{fmtNum(revenueTotal.diffPublish)}</td>
-                      </tr>
-                      {revenuePanels.map((item) => (
-                        <tr key={`${item.name}-cost`}>
-                          <td>{`${item.name}-${TEXT.totalCost}`}</td>
-                          <td className="num">{fmtNum(item.sourceCost)}</td>
-                          <td className="num">{fmtNum(item.targetCost)}</td>
-                          <td className="num">{fmtNum(item.targetCost - item.sourceCost)}</td>
-                        </tr>
-                      ))}
-                      <tr className="detailSummaryRow">
-                        <td>{TEXT.totalCostLabel}</td>
-                        <td className="num">{fmtNum(revenueTotal.sourceCost)}</td>
-                        <td className="num">{fmtNum(revenueTotal.targetCost)}</td>
-                        <td className="num">{fmtNum(revenueTotal.diffCost)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ) : (
-              <div className="detailModalBody">
-                <div className="detailKeyGrid">
-                  <article className="detailKeyCard">
-                    <span>{TEXT.controlTotal}</span>
-                    <strong>{fmtNum(u8Control.sourceControlTotal)}</strong>
-                  </article>
-                  <article className="detailKeyCard">
-                    <span>{TEXT.mappedTotal}</span>
-                    <strong>{fmtNum(u8Control.sourceMappedTotal)}</strong>
-                  </article>
-                  <article className="detailKeyCard">
-                    <span>{TEXT.targetTotal}</span>
-                    <strong>{fmtNum(u8Control.targetWrittenTotal)}</strong>
-                  </article>
-                  <article className="detailKeyCard">
-                    <span>{TEXT.u8BucketTotal}</span>
-                    <strong>{fmtNum(u8Control.bucketTotal)}</strong>
-                  </article>
-                </div>
-                <div className="detailTableWrap">
-                  <table className="checkTable detailTable">
-                    <thead>
-                      <tr>
-                        <th>{TEXT.metric}</th>
-                        <th>{TEXT.detailSourceTotal}</th>
-                        <th>{TEXT.detailTargetTotal}</th>
-                        <th>{TEXT.detailDifference}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>{TEXT.u8OperatingPick}</td>
-                        <td className="num">{fmtNum(u8Control.operatingPickTotal)}</td>
-                        <td className="num">{TEXT.pending}</td>
-                        <td className="num">{TEXT.pending}</td>
-                      </tr>
-                      <tr>
-                        <td>{TEXT.u8OperatingNonPick}</td>
-                        <td className="num">{fmtNum(u8Control.operatingNonPickTotal)}</td>
-                        <td className="num">{TEXT.pending}</td>
-                        <td className="num">{TEXT.pending}</td>
-                      </tr>
-                      <tr>
-                        <td>{TEXT.u8NonOperatingPick}</td>
-                        <td className="num">{fmtNum(u8Control.nonOperatingPickTotal)}</td>
-                        <td className="num">{TEXT.pending}</td>
-                        <td className="num">{TEXT.pending}</td>
-                      </tr>
-                      <tr>
-                        <td>{TEXT.u8NonOperatingNonPick}</td>
-                        <td className="num">{fmtNum(u8Control.nonOperatingNonPickTotal)}</td>
-                        <td className="num">{TEXT.pending}</td>
-                        <td className="num">{TEXT.pending}</td>
-                      </tr>
-                      <tr className="detailSummaryRow">
-                        <td>{TEXT.u8BucketTotal}</td>
-                        <td className="num">{fmtNum(u8Control.bucketTotal)}</td>
-                        <td className="num">{fmtNum(u8Control.sourceControlTotal)}</td>
-                        <td className="num">{fmtNum(u8Control.diffControlVsMapped)}</td>
-                      </tr>
-                      <tr className="detailSummaryRow">
-                        <td>{TEXT.controlTargetDiff}</td>
-                        <td className="num">{fmtNum(u8Control.sourceControlTotal)}</td>
-                        <td className="num">{fmtNum(u8Control.targetWrittenTotal)}</td>
-                        <td className="num">{fmtNum(u8Control.diffControlVsTarget)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
-
-      {settingsOpen ? (
-        <div className="modalScrim settingsScrim" onClick={() => setSettingsOpen(false)}>
-          <div className="settingsModal" onClick={(e) => e.stopPropagation()}>
-            <div className="settingsHeader">
-              <h3>{TEXT.settings}</h3>
-              <button type="button" className="modalClose settingsClose" onClick={() => setSettingsOpen(false)}>
-                {TEXT.settingsClose}
-              </button>
-            </div>
-
-            <div className="settingsSection">
-              <div className="settingsLabel">{TEXT.settingsLang}</div>
-              <div className="settingsControls settingsControlsLang">
-                <button
-                  type="button"
-                  className={`settingsChoice settingsChoiceLang ${locale === "zh" ? "selected" : ""}`}
-                  onClick={() => setLocale("zh")}
-                >
-                  {COPY.zh.languageZh}
+            <div className="homeRailAction">
+              <div className="homeHistoryActionStack">
+                <button type="button" className="homeLaunchBtn" onClick={launchStageTwo} disabled={launchingStage !== null}>
+                  <span>{stageTwoAlreadyParsed ? "进入第二阶段" : "开始解析"}</span>
+                  <ArrowIcon direction="right" double />
                 </button>
-                <button
-                  type="button"
-                  className={`settingsChoice settingsChoiceLang ${locale === "en" ? "selected" : ""}`}
-                  onClick={() => setLocale("en")}
-                >
-                  {COPY.en.languageEn}
+                <button type="button" className="homeHistoryBtn" onClick={() => setHistoryKind("stage2")}>
+                  加载历史记录
+                </button>
+                <button type="button" className="homeHistoryBtn primaryHistory" onClick={() => setHistoryKind("dashboard")}>
+                  历史管理看板
                 </button>
               </div>
             </div>
-
-            <div className="settingsSection">
-              <div className="settingsLabel">{TEXT.settingsTheme}</div>
-              <div className="settingsControls settingsControlsTheme">
-                {THEME_OPTIONS.map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    className={`settingsChoice settingsChoiceTheme ${theme === option.key ? "selected" : ""}`}
-                    onClick={() => setTheme(option.key)}
-                  >
-                    <span className="themeDot" style={{ backgroundColor: option.dot }} />
-                    <span>{TEXT[option.labelKey]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="settingsSection">
-              <div className="settingsLabel">{TEXT.settingsFont}</div>
-              <div className="settingsControls settingsControlsFont">
-                {FONT_OPTIONS.map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    className={`settingsChoice settingsChoiceFont ${font === option.key ? "selected" : ""}`}
-                    onClick={() => setFont(option.key)}
-                  >
-                    {TEXT[option.labelKey]}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
-        </div>
+        </article>
+      </section>
+
+      <WorkbenchAppearanceSettings
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        theme={theme}
+        font={font}
+        onThemeChange={setTheme}
+        onFontChange={setFont}
+      />
+      <UsageGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      {historyKind ? (
+        <HistoryModal
+          open={Boolean(historyKind)}
+          kind={historyKind}
+          onClose={() => setHistoryKind(null)}
+          onLoadFiles={(record, files) => {
+            if (record.kind === "stage1") applyStageOneHistory(record, files);
+            if (record.kind === "stage2") applyStageTwoHistory(record, files);
+          }}
+          onOpenDashboard={openDashboardHistory}
+        />
       ) : null}
-    </main>
+    </WorkbenchFrame>
   );
 }

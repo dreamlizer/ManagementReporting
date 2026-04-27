@@ -1,0 +1,1267 @@
+.workArea {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(286px, 328px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.leftPane,
+.rightPane {
+  display: flex;
+}
+
+.leftPane .panel,
+.rightPane .panel {
+  width: 100%;
+  height: 100%;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 16px 30px color-mix(in srgb, var(--brand) 8%, transparent);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: clamp(24px, 2vw, 36px);
+  line-height: 1.2;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panelDesc {
+  margin: 10px 0 0;
+  color: var(--sub);
+  line-height: 1.62;
+  font-size: 16px;
+}
+
+.ymRow {
+  margin-top: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, white);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent-soft) 34%, white);
+  padding: 12px 14px;
+}
+
+.ymRow h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.ymInline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ymInline label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ymInline span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sub);
+  white-space: nowrap;
+}
+
+.ymInline select {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  font-size: 15px;
+}
+
+.dropList {
+  margin-top: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.dropItem {
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  padding: 8px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 40%, white) 100%);
+}
+
+.dropHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  min-width: 0;
+}
+
+.dropTitle {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.fileTag {
+  max-width: 48%;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--sub) 84%, white);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.stageOneDropItem .fileTag.ready {
+  flex: 0 0 auto;
+  max-width: 42%;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--drop-ready-bg) 68%, var(--panel) 32%);
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink) 20%);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.dropZone {
+  display: grid;
+  justify-items: stretch;
+  gap: 6px;
+  cursor: pointer;
+  border: 2px dashed var(--line-strong);
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-height: 82px;
+  background: color-mix(in srgb, var(--accent-soft) 52%, white);
+  transition: all 0.2s ease, transform 0.12s ease;
+}
+
+.dropZone.ready {
+  border-color: var(--drop-ready-border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--drop-ready-bg) 88%, white) 0%, color-mix(in srgb, var(--drop-ready-bg) 98%, var(--brand) 10%) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brand) 22%, transparent),
+    0 10px 22px color-mix(in srgb, var(--drop-ready-shadow) 84%, transparent);
+}
+
+.stageOneDropItem .dropZone.hasFile {
+  position: relative;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  min-height: 118px;
+  padding: 14px 14px;
+  border-style: solid;
+  background:
+    radial-gradient(260px 90px at 50% 0%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--drop-ready-bg) 78%, var(--panel) 22%) 0%, color-mix(in srgb, var(--drop-ready-bg) 94%, var(--brand) 6%) 100%);
+}
+
+.stageOneDropItem .dropZone.issue {
+  border-color: color-mix(in srgb, var(--err) 52%, var(--line));
+  background:
+    radial-gradient(260px 96px at 50% 0%, color-mix(in srgb, var(--err) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--soft-warn) 82%, var(--panel) 18%) 0%, color-mix(in srgb, var(--soft-warn) 92%, white) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--err) 16%, transparent),
+    0 12px 24px color-mix(in srgb, var(--err) 12%, transparent);
+}
+
+.dropClearBtn {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  z-index: 2;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 58%, var(--panel) 42%);
+  border-radius: 999px;
+  min-height: 26px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--panel) 82%, var(--accent-soft) 18%);
+  color: color-mix(in srgb, var(--sub) 82%, var(--ink) 18%);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--brand) 8%, transparent);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.dropClearBtn:hover {
+  border-color: color-mix(in srgb, var(--err) 34%, var(--line));
+  background: color-mix(in srgb, var(--soft-warn) 74%, var(--panel) 26%);
+  color: var(--err);
+  transform: translateY(-1px);
+}
+
+.dropReadyMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 16%, var(--panel) 84%);
+  color: color-mix(in srgb, var(--ok) 76%, var(--ink) 24%);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.dropFileName {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropReplaceHint {
+  max-width: 100%;
+  color: color-mix(in srgb, var(--sub) 88%, var(--ink) 12%);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.dropIssueHint {
+  align-self: stretch;
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--err) 24%, white);
+  background: color-mix(in srgb, var(--soft-warn) 72%, var(--panel) 28%);
+  color: color-mix(in srgb, var(--err) 84%, var(--ink) 16%);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.stageOneDropItem .fileTag.warn {
+  border-color: color-mix(in srgb, var(--err) 28%, var(--line));
+  background: color-mix(in srgb, var(--soft-warn) 78%, var(--panel) 22%);
+  color: var(--err);
+}
+
+.dropZone:hover,
+.dropZone.active {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--soft-info) 78%, white) 0%, color-mix(in srgb, var(--soft-info) 88%, var(--brand) 12%) 100%);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--brand) 18%, transparent),
+    0 10px 22px color-mix(in srgb, var(--brand) 18%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-2) 12%, transparent);
+  transform: translateY(-1px);
+}
+
+.dropZone.active {
+  border-style: solid;
+  animation: dropPulse 0.9s ease-in-out infinite alternate;
+}
+
+.dropZone input {
+  display: none;
+}
+
+.dropHint {
+  display: block;
+  width: 100%;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pickBtn {
+  justify-self: center;
+  width: min(220px, 76%);
+  max-width: 100%;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  color: var(--on-brand);
+  border-radius: 999px;
+  min-width: 132px;
+  height: 46px;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.stageOneDropItem .dropZone.hasFile .pickBtnCompact {
+  width: auto;
+  min-width: 96px;
+  height: 34px;
+  padding: 0 16px;
+  font-size: 12px;
+}
+
+.appShell.theme-night .stageOneDropItem .fileTag.ready {
+  border-color: color-mix(in srgb, var(--brand) 34%, var(--line));
+  background: color-mix(in srgb, var(--brand) 15%, var(--panel) 85%);
+  color: color-mix(in srgb, var(--brand) 48%, white);
+}
+
+.appShell.theme-night .stageOneDropItem .dropZone.hasFile {
+  border-color: color-mix(in srgb, var(--brand) 44%, var(--line-strong) 56%);
+  background:
+    radial-gradient(260px 90px at 50% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 15%, var(--panel) 85%) 0%, color-mix(in srgb, var(--panel) 88%, var(--bg1) 12%) 100%);
+}
+
+.appShell.theme-night .stageOneDropItem .dropZone.issue {
+  border-color: color-mix(in srgb, var(--err) 54%, var(--line-strong) 46%);
+  background:
+    radial-gradient(260px 96px at 50% 0%, color-mix(in srgb, var(--err) 15%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--err) 11%, var(--panel) 89%) 0%, color-mix(in srgb, var(--panel) 86%, var(--bg1) 14%) 100%);
+}
+
+.appShell.theme-night .dropIssueHint {
+  border-color: color-mix(in srgb, var(--err) 34%, var(--line));
+  background: color-mix(in srgb, var(--err) 12%, var(--panel) 88%);
+  color: color-mix(in srgb, var(--err) 78%, white);
+}
+
+.appShell.theme-night .stageOneDropItem .fileTag.warn {
+  border-color: color-mix(in srgb, var(--err) 38%, var(--line));
+  background: color-mix(in srgb, var(--err) 14%, var(--panel) 86%);
+  color: color-mix(in srgb, var(--err) 78%, white);
+}
+
+.appShell.theme-night .dropClearBtn {
+  border-color: color-mix(in srgb, var(--line) 70%, var(--line-strong) 30%);
+  background: color-mix(in srgb, var(--panel) 82%, var(--bg1) 18%);
+  color: color-mix(in srgb, var(--sub) 84%, var(--ink) 16%);
+}
+
+.appShell.theme-night .dropClearBtn:hover {
+  border-color: color-mix(in srgb, var(--err) 44%, var(--line));
+  background: color-mix(in srgb, var(--err) 12%, var(--panel) 88%);
+  color: color-mix(in srgb, var(--err) 78%, white);
+}
+
+.appShell.theme-night .dropReadyMark {
+  background: color-mix(in srgb, var(--ok) 16%, var(--panel) 84%);
+  color: color-mix(in srgb, var(--ok) 72%, white);
+}
+
+.appShell.theme-night .dropFileName {
+  color: var(--ink);
+}
+
+.appShell.theme-night .dropReplaceHint {
+  color: color-mix(in srgb, var(--sub) 82%, var(--ink) 18%);
+}
+
+.homeStageTwoDropZone .pickBtn {
+  width: min(240px, 82%);
+}
+
+@keyframes dropPulse {
+  from {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--brand) 18%, transparent),
+      0 10px 22px color-mix(in srgb, var(--brand) 18%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--brand-2) 12%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 7px color-mix(in srgb, var(--brand) 24%, transparent),
+      0 14px 28px color-mix(in srgb, var(--brand) 22%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--brand-2) 20%, transparent);
+  }
+}
+
+@keyframes summaryValueBreath {
+  0%,
+  100% {
+    opacity: 0.58;
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 34%, transparent);
+    filter: saturate(0.92);
+  }
+  50% {
+    opacity: 1;
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--brand) 10%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 52%, transparent);
+    filter: saturate(1.12);
+  }
+}
+
+.runRow {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.runRow button {
+  width: auto;
+  min-width: 184px;
+  min-height: 54px;
+  border: 0;
+  border-radius: 18px;
+  padding: 0 20px;
+  color: var(--on-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 92%, white) 0%, color-mix(in srgb, var(--brand-2) 94%, black 6%) 100%);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.runRow button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
+.runRow button:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.runRow button .arrowIcon {
+  width: 40px;
+  height: 18px;
+}
+
+.resultPanel {
+  min-height: 0;
+}
+
+.resultHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.resultActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.resultTitleWithDashboard {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dashboardPillBtn {
+  min-width: 108px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--on-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    0 14px 26px color-mix(in srgb, var(--ok) 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 48%, transparent);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.dashboardPillBtn:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 18px 32px color-mix(in srgb, var(--ok) 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 54%, transparent);
+}
+
+.dashboardPillBtn:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.counter {
+  border: 1px solid color-mix(in srgb, var(--line) 88%, white);
+  border-radius: 999px;
+  padding: 6px 16px;
+  color: var(--brand-2);
+  font-size: 14px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent-soft) 84%, white);
+  white-space: nowrap;
+}
+
+.counter span {
+  color: color-mix(in srgb, var(--sub) 84%, white);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.statusLine {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 66%, white);
+  padding: 11px 12px;
+  color: color-mix(in srgb, var(--ink) 84%, white);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.statusLine.ok {
+  border-color: var(--status-border);
+  background: var(--status-surface);
+  color: color-mix(in srgb, var(--ink) 86%, white);
+}
+
+.statusLine.error {
+  border-color: color-mix(in srgb, var(--err) 24%, white);
+  background: var(--soft-warn);
+  color: var(--err);
+}
+
+.statusLine.warn {
+  border-color: color-mix(in srgb, var(--warn) 28%, white);
+  background: color-mix(in srgb, var(--status-surface) 82%, var(--panel) 18%);
+  color: var(--warn-ink);
+}
+
+.statusLine.loading {
+  border-color: color-mix(in srgb, var(--brand) 24%, white);
+  background: var(--soft-info);
+  color: var(--brand-2);
+}
+
+.statusLine strong {
+  color: var(--status-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusLine strong::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 16%, transparent);
+  flex: 0 0 auto;
+}
+
+.statusLine.loading strong::before {
+  animation: statusPulse 1.2s ease-in-out infinite;
+}
+
+.checkTableWrap {
+  margin-top: 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 34%, white);
+  padding: 12px;
+}
+
+.revenueWrap {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 88%, white) 0%, color-mix(in srgb, var(--accent-soft) 88%, white) 100%);
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.revenueGrid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bizCard {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  padding: 8px 8px 7px;
+  display: grid;
+  gap: 3px;
+}
+
+.bizCard h4 {
+  margin: 0;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--ink) 78%, var(--brand) 22%);
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+
+.bizRow {
+  display: grid;
+  gap: 2px;
+}
+
+.bizRow.inline {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 7px;
+}
+
+.bizRow.inline.totalInline span {
+  white-space: nowrap;
+}
+
+.bizRow.stack {
+  gap: 4px;
+}
+
+.bizRow span {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  white-space: nowrap;
+}
+
+.bizRow strong {
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.loadingValue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5em;
+  min-height: 1.8em;
+  border-radius: 999px;
+  padding: 0 9px;
+  color: color-mix(in srgb, var(--brand-2) 82%, var(--ink) 18%);
+  background: color-mix(in srgb, var(--soft-info) 74%, var(--panel) 26%);
+  border: 1px solid color-mix(in srgb, var(--brand) 16%, var(--line));
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 40%, transparent);
+  animation: summaryValueBreath 2.35s ease-in-out infinite;
+}
+
+.totalCard .bizGroup {
+  display: grid;
+  gap: 2px;
+}
+
+.totalCard.pass {
+  border-color: color-mix(in srgb, var(--headline-ok) 24%, white);
+  background: color-mix(in srgb, var(--accent-soft) 56%, white);
+}
+
+.totalCard.warn {
+  border-color: color-mix(in srgb, var(--err) 24%, white);
+  background: var(--soft-warn);
+}
+
+.totalCard.pending {
+  border-color: color-mix(in srgb, var(--line) 88%, white);
+  background: color-mix(in srgb, var(--panel) 96%, white);
+}
+
+.u8CheckWrap {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 94%, white);
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.u8CheckWrap.pass {
+  border-color: color-mix(in srgb, var(--headline-ok) 24%, white);
+  background: color-mix(in srgb, var(--accent-soft) 56%, white);
+}
+
+.u8CheckWrap.warn {
+  border-color: color-mix(in srgb, var(--err) 24%, white);
+  background: var(--soft-warn);
+}
+
+.u8CheckWrap.pending {
+  border-color: color-mix(in srgb, var(--line) 88%, white);
+  background: color-mix(in srgb, var(--panel) 96%, white);
+}
+
+.u8CheckHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.u8CheckHead h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.headlineActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.checkHeadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.checkHeadline.pass,
+.checkHeadline.warn {
+  padding: 3px 10px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, white);
+  background: color-mix(in srgb, var(--panel) 90%, white);
+}
+
+.checkHeadline.pass::before,
+.checkHeadline.warn::before {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.checkHeadline.pass {
+  color: var(--headline-ok);
+  border-color: color-mix(in srgb, var(--headline-ok) 24%, white);
+  background: color-mix(in srgb, var(--soft-ok) 78%, white);
+}
+
+.checkHeadline.pass::before {
+  content: "✓";
+  color: var(--headline-ok);
+  background: color-mix(in srgb, var(--soft-ok) 76%, white);
+  border: 1px solid color-mix(in srgb, var(--headline-ok) 34%, white);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.checkHeadline.warn {
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 22%, white);
+  background: color-mix(in srgb, var(--soft-warn) 72%, white);
+}
+
+.checkHeadline.warn::before {
+  content: "△";
+  color: var(--err);
+  background: color-mix(in srgb, var(--soft-warn) 76%, white);
+  border: 1px solid color-mix(in srgb, var(--err) 26%, white);
+}
+
+.checkHeadline.pending {
+  color: color-mix(in srgb, var(--sub) 84%, white);
+}
+
+.appShell.theme-night .checkHeadline.pending {
+  color: var(--sub);
+}
+
+.checkEvidence {
+  min-height: 24px;
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 999px;
+  padding: 2px 9px;
+  display: inline-flex;
+  align-items: center;
+  color: color-mix(in srgb, var(--sub) 76%, var(--ink) 24%);
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkEvidence.pass {
+  border-color: color-mix(in srgb, var(--headline-ok) 18%, var(--line));
+  color: color-mix(in srgb, var(--headline-ok) 70%, var(--ink) 30%);
+  background: color-mix(in srgb, var(--soft-ok) 54%, var(--panel) 46%);
+}
+
+.checkEvidence.warn {
+  border-color: color-mix(in srgb, var(--err) 20%, var(--line));
+  color: var(--err);
+  background: color-mix(in srgb, var(--soft-warn) 62%, var(--panel) 38%);
+}
+
+.u8FiveGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.u8DetailBox {
+  margin-top: 8px;
+}
+
+.u8DetailBox summary {
+  cursor: pointer;
+  color: color-mix(in srgb, var(--ink) 62%, var(--brand) 38%);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.compactTable {
+  margin-top: 8px;
+}
+
+.totalCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.totalCardHead.compactHead {
+  justify-content: flex-start;
+}
+
+.detailTrigger {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+.detailTrigger:hover {
+  color: var(--brand-2);
+  text-decoration: underline;
+}
+
+.checkTableWrap h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.exportBtn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: var(--on-brand);
+  font-size: 13px;
+  font-weight: 700;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 92%, white) 0%, color-mix(in srgb, var(--brand-2) 96%, black 4%) 100%);
+  cursor: pointer;
+}
+
+.exportBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.checkTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.checkTable th,
+.checkTable td {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, white);
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.checkTable th {
+  color: color-mix(in srgb, var(--ink) 72%, var(--brand) 28%);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent-soft) 78%, white);
+}
+
+.checkTable td {
+  color: color-mix(in srgb, var(--ink) 82%, white);
+}
+
+.companyCell {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.companyMark {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.companyMark.pass {
+  color: var(--headline-ok);
+  background: color-mix(in srgb, var(--soft-ok) 76%, white);
+  border: 1px solid color-mix(in srgb, var(--headline-ok) 34%, white);
+}
+
+.companyMark.warn {
+  color: var(--err);
+  background: color-mix(in srgb, var(--soft-warn) 76%, white);
+  border: 1px solid color-mix(in srgb, var(--err) 26%, white);
+}
+
+.checkTable td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkTable th:nth-child(n + 2),
+.checkTable td:nth-child(n + 2) {
+  text-align: right;
+}
+
+.checkTable th.statusHead,
+.checkTable td.statusCell {
+  text-align: center;
+  vertical-align: middle;
+  width: 70px;
+}
+
+.checkTable td.statusCell .companyMark {
+  margin-inline: auto;
+}
+
+.statusPendingText {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.modalScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  padding: 6px 8px;
+}
+
+.settingsScrim {
+  background: color-mix(in srgb, var(--brand-2) 16%, var(--scrim-soft));
+}
+
+.settingsModal {
+  width: fit-content;
+  max-width: calc(100vw - 28px);
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  border: 1px solid color-mix(in srgb, var(--line) 92%, white);
+  border-radius: 22px;
+  box-shadow: 0 28px 72px var(--shadow-modal);
+  padding: 14px 16px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.settingsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.settingsHeader h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.settingsClose {
+  min-width: 70px;
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.settingsSection {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--line) 94%, white);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--panel) 84%, white);
+  width: auto;
+  justify-self: start;
+}
+
+.settingsSection + .settingsSection {
+  margin-top: 0;
+}
+
+.settingsLabel {
+  font-size: 17px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--ink) 76%, var(--brand) 24%);
+  line-height: 1.25;
+  padding-top: 4px;
+}
+
+.settingsControls {
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.settingsControlsLang {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.settingsControlsTheme {
+  display: grid;
+  grid-template-columns: repeat(3, 148px);
+  justify-content: end;
+  justify-items: stretch;
+  gap: 12px;
+}
+
+.settingsControlsFont {
+  display: grid;
+  grid-template-columns: repeat(3, 148px);
+  justify-content: stretch;
+  justify-self: end;
+  gap: 12px;
+}
+
+.settingsChoice {
+  border: 1px solid color-mix(in srgb, var(--line-strong) 70%, white);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 85%, white);
+  color: var(--ink);
+  min-height: 44px;
+  padding: 8px 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.settingsChoice:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+.settingsChoice.selected {
+  color: var(--on-brand);
+  border-color: color-mix(in srgb, var(--brand) 90%, white);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 94%, white) 0%, color-mix(in srgb, var(--brand-2) 96%, black 4%) 100%);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.settingsChoiceLang {
+  width: 144px;
+}
+
+.settingsChoiceTheme {
+  width: 148px;
+  justify-content: center;
+  min-width: 0;
+}
+
+.settingsChoiceFont {
+  width: 148px;
+}
+
+.themeDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--glass-highlight) 42%, transparent), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+  flex: 0 0 auto;
+}
+
+.detailModal {
+  width: min(1040px, 100%);
+  max-height: min(86vh, 920px);
+  overflow: auto;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 50%, white) 100%);
+  border: 1px solid color-mix(in srgb, var(--line) 88%, white);
+  border-radius: 24px;
+  box-shadow: 0 32px 80px var(--shadow-modal);
+}
+
+.detailModalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 14px;
+}
+
+.detailModalHead h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.detailModalHead p {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.modalClose {
+  border: 1px solid color-mix(in srgb, var(--line-strong) 64%, white);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, white);
+  color: color-mix(in srgb, var(--ink) 72%, var(--brand) 28%);
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.detailModalBody {
+  padding: 0 24px 24px;
+}
+
+.detailKeyGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.detailKeyCard {
+  border: 1px solid color-mix(in srgb, var(--line) 88%, white);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.detailKeyCard span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+}
+
+.detailKeyCard strong {
+  font-size: 20px;
+  color: color-mix(in srgb, var(--ink) 78%, var(--brand) 22%);
+  font-variant-numeric: tabular-nums;
+}
+
+.detailTableWrap {
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.detailTable th,
+.detailTable td {
+  padding: 10px 10px;
+}
+
+.detailSummaryRow td {
+  background: color-mix(in srgb, var(--accent-soft) 78%, white);
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ink) 76%, var(--brand) 24%);
+}
+
+.summaryLine {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--brand) 56%, var(--sub) 44%);
+  font-size: 13px;
+}
+
+.noteList {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.noteList li {
+  margin: 4px 0;
+}
+
+.processTopCard {
+  overflow: hidden;
+}
+
+.processActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.backBtn {
+  text-decoration: none;
+}
+

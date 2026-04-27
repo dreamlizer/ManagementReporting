@@ -1,0 +1,1046 @@
+.processHero {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 18px;
+  align-items: end;
+}
+
+.processCopy {
+  display: grid;
+  gap: 14px;
+}
+
+.processCopy p {
+  margin: 0;
+  max-width: 980px;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.stageRail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stageConnector {
+  flex: 1;
+  min-width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 46%, white), color-mix(in srgb, var(--brand) 18%, white));
+}
+
+.stageItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 52%, white);
+  background: color-mix(in srgb, var(--panel) 88%, white);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--brand) 8%, transparent);
+}
+
+.stageItem span {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.stageItem strong {
+  font-size: 14px;
+  letter-spacing: 0.4px;
+}
+
+.stageDone span {
+  background: color-mix(in srgb, var(--ok) 16%, white);
+  color: var(--ok);
+}
+
+.stageActive {
+  border-color: color-mix(in srgb, var(--brand) 56%, white);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 82%, white) 0%, color-mix(in srgb, var(--accent-strong) 60%, white) 100%);
+}
+
+.stageActive span {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.processBadge {
+  position: relative;
+  padding: 20px 22px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 58%, white);
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--brand) 14%, transparent) 0%, transparent 48%),
+    linear-gradient(160deg, color-mix(in srgb, var(--panel) 92%, white) 0%, color-mix(in srgb, var(--accent-soft) 70%, white) 100%);
+  box-shadow: 0 18px 34px color-mix(in srgb, var(--brand) 10%, transparent);
+  display: grid;
+  gap: 6px;
+}
+
+.processBadge span {
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--brand) 72%, var(--ink) 28%);
+  font-weight: 800;
+}
+
+.processBadge strong {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.processBadge em {
+  font-style: normal;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 13px;
+}
+
+.ritualPulse {
+  animation: ritualPulse 2.8s ease-in-out infinite;
+}
+
+.processWorkArea {
+  align-items: stretch;
+}
+
+.leftPane,
+.rightPane {
+  display: flex;
+}
+
+.leftPane .panel,
+.rightPane .panel {
+  width: 100%;
+  height: 100%;
+}
+
+.monthDropItem {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.monthDropItem .dropHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.monthDropItem .dropTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monthDropItem .fileTag {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.monthBadge {
+  min-width: 42px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-strong) 78%, white);
+  color: color-mix(in srgb, var(--brand) 72%, var(--ink) 28%);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-align: center;
+}
+
+.processPeriodCard {
+  display: grid;
+  gap: 8px;
+}
+
+.processRangeInline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 2px 2px;
+}
+
+.processRangeInline span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 14px;
+}
+
+.processRangeInline strong {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.processRangeCard {
+  margin-top: 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 24px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 54%, white) 100%);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.processRangeCardCompact {
+  padding: 12px 16px 14px;
+}
+
+.processRangeCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.processRangeCardHead h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.processRangeCardHead p {
+  margin: 6px 0 0;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.processRangeSelectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.processRangeField {
+  display: grid;
+  gap: 8px;
+}
+
+.processRangeField span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.rangeBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 94%, white);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 56%, white);
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink) 20%);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.periodMetaGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+}
+
+.periodStatic {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel) 94%, white);
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.periodStatic span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+}
+
+.periodStatic strong {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.currentUploadCard {
+  margin-top: 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--brand) 10%, transparent) 0%, transparent 40%),
+    linear-gradient(165deg, color-mix(in srgb, var(--panel) 95%, white) 0%, color-mix(in srgb, var(--accent-soft) 56%, white) 100%);
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.currentUploadHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.currentUploadLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.currentUploadLead strong {
+  font-size: 18px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.currentFileTag {
+  flex: 0 1 220px;
+  min-width: 0;
+  max-width: 220px;
+}
+
+.currentRangeInline {
+  padding-top: 0;
+}
+
+.bulkUploadCard {
+  margin-top: 14px;
+}
+
+.compactUploadHead {
+  justify-content: flex-end;
+  margin-bottom: -2px;
+}
+
+.bulkUploadLead strong {
+  font-size: 17px;
+}
+
+.bulkDropZone {
+  min-height: 138px;
+}
+
+.uploadReadyCounter {
+  flex: 0 0 auto;
+}
+
+.uploadLedgerCard {
+  margin-top: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  padding: 14px 16px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.uploadLedgerHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.uploadLedgerHead strong {
+  font-size: 16px;
+}
+
+.uploadLedgerClearBtn {
+  border: 1px solid color-mix(in srgb, var(--line-strong) 56%, white);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink) 20%);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.uploadLedgerClearBtn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 42%, white);
+  background: color-mix(in srgb, var(--accent-soft) 62%, white);
+}
+
+.uploadLedgerGrid {
+  display: grid;
+  gap: 6px;
+}
+
+.uploadLedgerItem {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 16px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 95%, white) 0%, color-mix(in srgb, var(--accent-soft) 44%, white) 100%);
+  padding: 7px 34px 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.uploadLedgerMonth {
+  flex: 0 0 auto;
+}
+
+.uploadLedgerName {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uploadLedgerClose {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  color: color-mix(in srgb, var(--sub) 84%, var(--ink) 16%);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.uploadLedgerClose:hover {
+  background: color-mix(in srgb, var(--soft-warn) 78%, white);
+  color: color-mix(in srgb, var(--err) 86%, var(--ink) 14%);
+  transform: scale(1.04);
+}
+
+.uploadLedgerHint {
+  margin-top: 0;
+  padding: 14px 16px;
+}
+
+.currentDropZone {
+  min-height: 150px;
+}
+
+.historyDisclosure,
+.historyReview {
+  margin-top: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  overflow: hidden;
+}
+
+.historyDisclosure[open],
+.historyReview[open] {
+  box-shadow: 0 16px 34px color-mix(in srgb, var(--brand) 8%, transparent);
+}
+
+.historySummaryBar,
+.historyReviewSummary {
+  list-style: none;
+  cursor: pointer;
+  width: 100%;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  text-align: left;
+  font: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 42%, white) 0%, color-mix(in srgb, var(--panel) 98%, white) 100%);
+}
+
+.historySummaryBar::-webkit-details-marker,
+.historyReviewSummary::-webkit-details-marker {
+  display: none;
+}
+
+.historySummaryCopy,
+.historyReviewSummary > div {
+  display: grid;
+  gap: 6px;
+}
+
+.historySummaryCopy strong,
+.historyReviewSummary strong {
+  font-size: 16px;
+}
+
+.historySummaryCopy span,
+.historyReviewSummary span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.historySummaryBar em,
+.historyReviewSummary em {
+  font-style: normal;
+  color: color-mix(in srgb, var(--brand) 76%, var(--ink) 24%);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.disclosureMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.disclosureChevron {
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid color-mix(in srgb, var(--sub) 84%, var(--ink) 16%);
+  border-bottom: 2px solid color-mix(in srgb, var(--sub) 84%, var(--ink) 16%);
+  transform: rotate(45deg);
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+.disclosureChevron.open {
+  transform: rotate(225deg);
+  border-color: color-mix(in srgb, var(--brand) 76%, var(--ink) 24%);
+}
+
+.historyDisclosureBody,
+.historyReviewBody {
+  padding: 16px 18px 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.historyDropZone {
+  min-height: 134px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 97%, white) 0%, color-mix(in srgb, var(--accent-soft) 34%, white) 100%);
+}
+
+.historyFileGrid,
+.historyMonthGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.historyFileChip,
+.historyMonthCard {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 95%, white);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.historyFileChip.ready,
+.historyMonthCard.pass {
+  border-color: color-mix(in srgb, var(--ok) 26%, white);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--soft-ok) 82%, white) 0%, color-mix(in srgb, var(--panel) 96%, white) 100%);
+}
+
+.historyMonthCard.warn {
+  border-color: color-mix(in srgb, var(--err) 24%, white);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--soft-warn) 76%, white) 0%, color-mix(in srgb, var(--panel) 96%, white) 100%);
+}
+
+.historyChipMeta {
+  display: grid;
+  gap: 6px;
+}
+
+.historyChipMeta strong {
+  font-size: 14px;
+}
+
+.historyChipTag {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-strong) 72%, white);
+  color: color-mix(in srgb, var(--brand) 74%, var(--ink) 26%);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.focusHeroCard {
+  margin-top: 18px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  border-radius: 24px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 95%, white) 0%, color-mix(in srgb, var(--accent-soft) 56%, white) 100%);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.focusHeroCard.pass {
+  border-color: color-mix(in srgb, var(--ok) 28%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--soft-ok) 84%, white) 0%, color-mix(in srgb, var(--panel) 97%, white) 100%);
+}
+
+.focusHeroCard.warn {
+  border-color: color-mix(in srgb, var(--err) 24%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--soft-warn) 76%, white) 0%, color-mix(in srgb, var(--panel) 97%, white) 100%);
+}
+
+.focusHeroHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.focusHeroHead h3 {
+  margin: 6px 0 0;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.focusHeroHead strong {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.focusHeroFile {
+  color: color-mix(in srgb, var(--sub) 86%, white);
+  font-size: 14px;
+}
+
+.focusHeroMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.focusMetricTile {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 97%, white);
+  padding: 14px 14px 12px;
+  display: grid;
+  gap: 5px;
+}
+
+.focusMetricTile span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+}
+
+.focusMetricTile strong {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.focusMetricTile small {
+  color: color-mix(in srgb, var(--sub) 82%, white);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.evidenceStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.evidencePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  color: color-mix(in srgb, var(--sub) 82%, var(--ink) 18%);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.compactProcessNotes {
+  margin-top: 0;
+}
+
+.historyTableWrap {
+  margin-top: 0;
+}
+
+.statusMark,
+.statusMarkLarge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.statusMark {
+  min-width: 0;
+  font-size: 16px;
+}
+
+.statusMarkLarge {
+  min-width: 0;
+  font-size: 18px;
+}
+
+.statusMark.pass,
+.statusMarkLarge.pass {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--headline-ok);
+  background: color-mix(in srgb, var(--soft-ok) 76%, white);
+  border: 1px solid color-mix(in srgb, var(--headline-ok) 34%, white);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.statusMark.warn,
+.statusMarkLarge.warn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--warn-ink);
+  background: color-mix(in srgb, var(--soft-warn) 76%, white);
+  border: 1px solid color-mix(in srgb, var(--err) 26%, white);
+}
+
+.rightPane .resultPanel {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.overviewMetricGrid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.overviewMetricCard {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 20px;
+  padding: 16px 16px 14px;
+  display: grid;
+  gap: 6px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 97%, white) 0%, color-mix(in srgb, var(--accent-soft) 54%, white) 100%);
+  min-height: 128px;
+}
+
+.overviewMetricCard span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.overviewMetricCard strong {
+  font-size: clamp(28px, 2.3vw, 40px);
+  line-height: 1;
+  color: color-mix(in srgb, var(--ink) 92%, var(--brand) 8%);
+}
+
+.overviewMetricCard small {
+  color: color-mix(in srgb, var(--sub) 86%, white);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.overviewMetricCard.positive {
+  border-color: color-mix(in srgb, var(--headline-ok) 24%, white);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--soft-ok) 82%, white) 0%, color-mix(in srgb, var(--panel) 97%, white) 100%);
+}
+
+.overviewMetricCard.negative {
+  border-color: color-mix(in srgb, var(--err) 26%, white);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--soft-warn) 74%, white) 0%, color-mix(in srgb, var(--panel) 97%, white) 100%);
+}
+
+.overviewMetricCard.negative strong {
+  color: var(--err);
+}
+
+.overviewMetricCard.empty strong {
+  color: color-mix(in srgb, var(--sub) 72%, white);
+}
+
+.monthAuditStack {
+  margin-top: 18px;
+  display: grid;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 100%;
+  align-content: start;
+}
+
+.monthAuditSection {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  overflow: hidden;
+}
+
+.monthAuditSection.pass {
+  border-color: color-mix(in srgb, var(--headline-ok) 22%, white);
+}
+
+.monthAuditToggle {
+  width: 100%;
+  border: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 98%, white) 0%, color-mix(in srgb, var(--accent-soft) 44%, white) 100%);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.monthAuditTitle {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.18;
+  color: color-mix(in srgb, var(--ink) 92%, var(--brand) 8%);
+}
+
+.monthAuditMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.monthAuditMark {
+  min-width: 30px;
+  font-size: 24px;
+}
+
+.monthAuditBody {
+  padding: 0 18px 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.monthAuditMetrics {
+  margin-top: 2px;
+}
+
+.compactProcessTable {
+  margin-top: 0;
+}
+
+.negNum {
+  color: var(--err) !important;
+  font-weight: 700;
+}
+
+.subtotalDataRow td {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--table-subtotal) 72%, var(--panel));
+}
+
+.summaryDataRow td {
+  font-weight: 700;
+}
+
+.processHintCard {
+  margin-top: 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 20px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 46%, white) 100%);
+  padding: 16px 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.processHintCard strong {
+  font-size: 15px;
+}
+
+.processHintCard p {
+  margin: 0;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.processMonthGrid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.processMonthCard {
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 20px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 94%, white) 0%, color-mix(in srgb, var(--accent-soft) 62%, white) 100%);
+  padding: 16px 16px 14px;
+  display: grid;
+  gap: 10px;
+  min-height: 194px;
+}
+
+.processMonthCard.pass {
+  border-color: color-mix(in srgb, var(--ok) 30%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--soft-ok) 88%, white) 0%, color-mix(in srgb, var(--panel) 96%, white) 100%);
+}
+
+.processMonthCard.warn {
+  border-color: color-mix(in srgb, var(--err) 28%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--soft-warn) 78%, white) 0%, color-mix(in srgb, var(--panel) 96%, white) 100%);
+}
+
+.processMonthCard.pending {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 36%, white) 100%);
+}
+
+.processMonthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.processMonthHead span {
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+}
+
+.processMonthHead strong {
+  font-size: 16px;
+}
+
+.processMetric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.processMetric span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+}
+
+.processMetric b {
+  color: color-mix(in srgb, var(--ink) 82%, var(--brand) 18%);
+  font-size: 15px;
+  text-align: right;
+}
+
+.processMonthCard p {
+  margin: 0;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.futureCard {
+  position: relative;
+  overflow: hidden;
+}
+
+.futureCard::after {
+  content: "";
+  position: absolute;
+  inset: auto -10% 0 auto;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 10%, transparent) 0%, transparent 72%);
+}
+
+.processNotes {
+  margin-top: 18px;
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 95%, white);
+  padding: 16px 18px;
+}
+
+.processNotes h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.processNotes ul {
+  margin: 0;
+  padding-left: 20px;
+  color: color-mix(in srgb, var(--sub) 92%, white);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.processTableWrap {
+  margin-top: 18px;
+}
+
+.emptyProcessCell {
+  padding: 28px 14px !important;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  text-align: center;
+}
+
+.workbenchHome {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.frameDesc {
+  margin-top: 14px;
+  max-width: 1060px;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: clamp(18px, 1.7vw, 22px);
+  line-height: 1.72;
+}
+
+.frameDesc p {
+  margin: 0;
+}
+

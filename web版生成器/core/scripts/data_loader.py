@@ -12,6 +12,26 @@ import re
 import json
 import subprocess
 from typing import Dict
+from u8_rules import (
+    dedupe_parent_child_dept_columns as shared_dedupe_parent_child_dept_columns,
+    parse_u8_dept_code as shared_parse_u8_dept_code,
+)
+from rule_constants import (
+    REVENUE_SOURCE_SHEETS,
+    canonical_revenue_sheet_name,
+    normalize_revenue_biz_type,
+)
+from revenue_structure import (
+    RevenueStructureError,
+    detect_revenue_columns,
+    is_revenue_total_row,
+    revenue_publish_for_month,
+    revenue_ratio_for_month,
+    revenue_values_from_row,
+    row_text_at,
+)
+
+DEBUG_LOG = os.environ.get("ST_REPORT_DEBUG") == "1"
 
 BASE_DIR = Path(r"W:/盛拓工作/财务数据自动化")
 RAW_DIR   = BASE_DIR / "原始数据"
@@ -127,14 +147,7 @@ def parse_u8_dept_code(dept_name: str) -> str:
       - "1901 IT168网站-编辑部金额"
       - "2203 泡泡网-销售部金额"
     """
-    text = str(dept_name or "").strip()
-    if not text or text.lower() == "nan":
-        return ""
-    token = text.split(" ", 1)[0].strip()
-    if token.isdigit():
-        return token
-    m = re.match(r"^(\d{2,4})(?:\D.*)?$", text)
-    return m.group(1) if m else ""
+    return shared_parse_u8_dept_code(dept_name)
 
 
 def dedupe_parent_child_dept_columns(dept_columns: Dict[int, str]) -> Dict[int, str]:
@@ -143,21 +156,7 @@ def dedupe_parent_child_dept_columns(dept_columns: Dict[int, str]) -> Dict[int, 
     则只保留2位父部门列，剔除4位子部门列，避免重复累计。
     例：保留19，剔除1901/1902/1903；保留22，剔除2201/2202/2203。
     """
-    parent_codes = set()
-    code_by_col = {}
-    for col_idx, dept_name in dept_columns.items():
-        code = parse_u8_dept_code(dept_name)
-        code_by_col[col_idx] = code
-        if len(code) == 2:
-            parent_codes.add(code)
-
-    result = {}
-    for col_idx, dept_name in dept_columns.items():
-        code = code_by_col.get(col_idx, "")
-        if len(code) == 4 and code[:2] in parent_codes:
-            continue
-        result[col_idx] = dept_name
-    return result
+    return shared_dedupe_parent_child_dept_columns(dept_columns)
 
 
 # ============================================================
@@ -203,204 +202,88 @@ def load_revenue_detail(year, month, revenue_file=None, raw_dir=None):
             raise
 
     result = {}
+    processed_sheets = 0
+    detail_rows = 0
+    structure_errors = []
 
-    for sheet in sheet_names:
-        df = sheet_reader(sheet)
-        
-        # 确定该sheet使用的级别字段
-        # IT168、泡泡网：级别1；UX：级别2；ITPUB：级别3
-        if sheet in ['IT168', '泡泡网']:
-            level_col = 1  # 级别1
-        elif sheet == 'UX':
-            level_col = 2  # 级别2
-        elif sheet == 'ITPUB':
-            level_col = 3  # 级别3
-        else:
-            level_col = 1  # 默认使用级别1
-        
-        # 查找汇总行（有"合计"或"小计"）
-        for i in range(len(df)):
+    for raw_sheet in sheet_names:
+        df = sheet_reader(raw_sheet)
+        sheet = canonical_revenue_sheet_name(raw_sheet)
+        if sheet not in REVENUE_SOURCE_SHEETS:
+            continue
+
+        try:
+            columns = detect_revenue_columns(df, sheet)
+        except RevenueStructureError as exc:
+            structure_errors.append(f"{raw_sheet}: {exc}")
+            continue
+
+        processed_sheets += 1
+        metric_key = "发布额合计" if month >= 4 else f"发布额{month}月"
+
+        summary_found = False
+        for i in range(columns.header_row + 1, len(df)):
             row = df.iloc[i]
-            v0 = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ""
-            
-            if v0 in ['合计', '小计']:
-                # 提取数据
-                rev_1 = float(row.iloc[12]) if len(row) > 12 and pd.notna(row.iloc[12]) else 0  # 1月发布额 (Col 12)
-                rev_2 = float(row.iloc[13]) if len(row) > 13 and pd.notna(row.iloc[13]) else 0  # 2月发布额 (Col 13)
-                rev_3 = float(row.iloc[14]) if len(row) > 14 and pd.notna(row.iloc[14]) else 0  # 3月发布额 (Col 14)
-                rev_total = float(row.iloc[15]) if len(row) > 15 and pd.notna(row.iloc[15]) else 0  # 发布额合计 (Col 15)
-                cost1 = float(row.iloc[16]) if len(row) > 16 and pd.notna(row.iloc[16]) else 0   # 成本1合计 (Col 16)
-                cost2 = float(row.iloc[17]) if len(row) > 17 and pd.notna(row.iloc[17]) else 0   # 成本2合计 (Col 17)
-                cost3 = float(row.iloc[18]) if len(row) > 18 and pd.notna(row.iloc[18]) else 0   # 成本3合计 (Col 18)
-                rebate = float(row.iloc[19]) if len(row) > 19 and pd.notna(row.iloc[19]) else 0  # 返点合计 (Col 19)
-                
-                # 计算各月发布额占比
-                ratio_1 = rev_1 / rev_total if rev_total > 0 else 0
-                ratio_2 = rev_2 / rev_total if rev_total > 0 else 0
-                ratio_3 = rev_3 / rev_total if rev_total > 0 else 0
-                
-                if month == 1:
-                    result[(sheet, 'all', '发布额1月')] = rev_1
-                    result[(sheet, 'all', '成本1')] = cost1 * ratio_1
-                    result[(sheet, 'all', '成本2')] = cost2 * ratio_1
-                    result[(sheet, 'all', '成本3')] = cost3 * ratio_1
-                    result[(sheet, 'all', '返点')] = rebate * ratio_1
-                elif month == 2:
-                    result[(sheet, 'all', '发布额2月')] = rev_2
-                    result[(sheet, 'all', '成本1')] = cost1 * ratio_2
-                    result[(sheet, 'all', '成本2')] = cost2 * ratio_2
-                    result[(sheet, 'all', '成本3')] = cost3 * ratio_2
-                    result[(sheet, 'all', '返点')] = rebate * ratio_2
-                elif month == 3:
-                    # 3月成本 = 成本合计 × (3月发布额 / 合计发布额)
-                    result[(sheet, 'all', '发布额3月')] = rev_3
-                    result[(sheet, 'all', '成本1')] = cost1 * ratio_3
-                    result[(sheet, 'all', '成本2')] = cost2 * ratio_3
-                    result[(sheet, 'all', '成本3')] = cost3 * ratio_3
-                    result[(sheet, 'all', '返点')] = rebate * ratio_3
-                else:  # month >= 4，使用合计数据
-                    result[(sheet, 'all', '发布额合计')] = rev_total
-                    result[(sheet, 'all', '成本1')] = cost1
-                    result[(sheet, 'all', '成本2')] = cost2
-                    result[(sheet, 'all', '成本3')] = cost3
-                    result[(sheet, 'all', '返点')] = rebate
-                
-                print(f"  [发布额] {sheet}: 1月={rev_1:,.0f}, 2月={rev_2:,.0f}, 3月={rev_3:,.0f}, 成本分摊={cost1+cost2+cost3:,.0f}")
-                break
-        
-        # 遍历明细数据，按业务类型汇总，并按单个合同发布额占比分摊成本
-        in_detail = False
-        detail_count = 0
+            if not is_revenue_total_row(row, columns):
+                continue
+            values = revenue_values_from_row(row, columns)
+            ratio = revenue_ratio_for_month(values, month)
+            publish = revenue_publish_for_month(values, month)
+            result[(sheet, "all", metric_key)] = publish
+            result[(sheet, "all", "成本1")] = values["cost1"] if month >= 4 else values["cost1"] * ratio
+            result[(sheet, "all", "成本2")] = values["cost2"] if month >= 4 else values["cost2"] * ratio
+            result[(sheet, "all", "成本3")] = values["cost3"] if month >= 4 else values["cost3"] * ratio
+            result[(sheet, "all", "返点")] = values["rebate"] if month >= 4 else values["rebate"] * ratio
+            print(
+                f"  [发布额] {sheet}: 1月={values['rev_1']:,.0f}, 2月={values['rev_2']:,.0f}, "
+                f"3月={values['rev_3']:,.0f}, 成本分摊={values['cost1'] + values['cost2'] + values['cost3']:,.0f}"
+            )
+            summary_found = True
+            break
+        if not summary_found:
+            structure_errors.append(f"{raw_sheet}: 未找到“合计/小计”汇总行")
 
-        for i in range(len(df)):
+        for i in range(columns.header_row + 1, len(df)):
             row = df.iloc[i]
-            v0 = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ""
-            
-            # 找到"合同号"行，开始处理明细数据
-            if v0 == '合同号':
-                in_detail = True
-                continue
-            
-            if not in_detail:
-                continue
-            
-            # 遇到"合计"或"小计"行，结束处理
-            if v0 in ['合计', '小计']:
+            contract_no = row_text_at(row, columns.contract_col)
+            if is_revenue_total_row(row, columns):
                 break
-            
-            # 跳过空行或无效行
-            if not v0 or v0 == 'nan' or v0 == '':
+            if not contract_no or contract_no == "合同号":
                 continue
-            
-            # 跳过标题行
-            if '合同号' in v0:
+
+            biz_type_raw = row_text_at(row, columns.biz_col)
+            if not biz_type_raw:
                 continue
-            
-            # 获取业务类型
-            biz_type_raw = ""
-            if level_col < len(row):
-                biz_type_raw = str(row.iloc[level_col]) if pd.notna(row.iloc[level_col]) else ""
-            
-            if not biz_type_raw or biz_type_raw == 'nan' or biz_type_raw == '':
-                continue
-            
-            # 打印调试信息（前5条）
-            detail_count += 1
-            if detail_count <= 5:
-                print(f"  [DEBUG] {sheet} 第{i}行: 合同={v0}, 业务类型={biz_type_raw}, 级别字段=级别{level_col}")
 
-            # 业务类型模糊匹配和标准化，匹配模版列标题
-            biz_type = ""
+            detail_rows += 1
+            if DEBUG_LOG and detail_rows <= 5:
+                print(f"  [DEBUG] {sheet} 第{i}行: 合同={contract_no}, 业务类型={biz_type_raw}")
 
-            # 对IT168和泡泡网的业务类型标准化（看级别1）
-            if sheet in ['IT168', '泡泡网']:
-                if '媒体' in biz_type_raw:
-                    biz_type = '媒体业务'
-                elif '代运营' in biz_type_raw or '账号代运营' in biz_type_raw:
-                    biz_type = '账号代运营'
-                elif 'KOC' in biz_type_raw or 'KOL' in biz_type_raw:
-                    biz_type = 'KOC/KOL业务'
-                else:
-                    biz_type = biz_type_raw
+            biz_type = normalize_revenue_biz_type(sheet, biz_type_raw)
+            values = revenue_values_from_row(row, columns)
+            ratio = revenue_ratio_for_month(values, month)
+            publish = revenue_publish_for_month(values, month)
 
-            # 对UX的特殊处理（看级别2）：除自媒体以外的都放在"品牌"
-            elif sheet == 'UX':
-                if '自媒体' in biz_type_raw:
-                    biz_type = '自媒体'
-                else:
-                    biz_type = '品牌'
-
-            # 对ITPUB的处理（看级别3）
-            # 模版中W列=传统, X列=大会, Y列=培训
-            # 用户要求：ITPUB的培训列(Y列)应包含"门票收入"和"培训收入"两部分
-            elif sheet == 'ITPUB':
-                if '传统' in biz_type_raw or '传统厂商' in biz_type_raw:
-                    biz_type = '传统'
-                elif '大会' in biz_type_raw:
-                    biz_type = '大会'
-                elif '培训' in biz_type_raw or '门票' in biz_type_raw:
-                    # 培训列包含"培训收入"和"门票收入"
-                    biz_type = '培训'
-                else:
-                    biz_type = biz_type_raw
-
+            result[(sheet, biz_type, metric_key)] = result.get((sheet, biz_type, metric_key), 0) + publish
+            if month >= 4:
+                result[(sheet, biz_type, "成本1")] = result.get((sheet, biz_type, "成本1"), 0) + values["cost1"]
+                result[(sheet, biz_type, "成本2")] = result.get((sheet, biz_type, "成本2"), 0) + values["cost2"]
+                result[(sheet, biz_type, "成本3")] = result.get((sheet, biz_type, "成本3"), 0) + values["cost3"]
+                result[(sheet, biz_type, "返点")] = result.get((sheet, biz_type, "返点"), 0) + values["rebate"]
             else:
-                biz_type = biz_type_raw
+                result[(sheet, biz_type, "成本1")] = result.get((sheet, biz_type, "成本1"), 0) + values["cost1"] * ratio
+                result[(sheet, biz_type, "成本2")] = result.get((sheet, biz_type, "成本2"), 0) + values["cost2"] * ratio
+                result[(sheet, biz_type, "成本3")] = result.get((sheet, biz_type, "成本3"), 0) + values["cost3"] * ratio
+                result[(sheet, biz_type, "返点")] = result.get((sheet, biz_type, "返点"), 0) + values["rebate"] * ratio
 
-            # ============================================================
-            # 核心逻辑：按单个合同的发布额占比分摊成本
-            # ============================================================
-            # 获取该合同的发布额数据
-            rev_1 = float(row.iloc[12]) if len(row) > 12 and pd.notna(row.iloc[12]) else 0  # 1月发布额 (Col 12)
-            rev_2 = float(row.iloc[13]) if len(row) > 13 and pd.notna(row.iloc[13]) else 0  # 2月发布额 (Col 13)
-            rev_3 = float(row.iloc[14]) if len(row) > 14 and pd.notna(row.iloc[14]) else 0  # 3月发布额 (Col 14)
-            rev_total = float(row.iloc[15]) if len(row) > 15 and pd.notna(row.iloc[15]) else 0  # 发布额合计 (Col 15)
-
-            # 获取该合同的成本数据
-            cost1 = float(row.iloc[16]) if len(row) > 16 and pd.notna(row.iloc[16]) else 0   # 成本1合计 (Col 16)
-            cost2 = float(row.iloc[17]) if len(row) > 17 and pd.notna(row.iloc[17]) else 0   # 成本2合计 (Col 17)
-            cost3 = float(row.iloc[18]) if len(row) > 18 and pd.notna(row.iloc[18]) else 0   # 成本3合计 (Col 18)
-            rebate = float(row.iloc[19]) if len(row) > 19 and pd.notna(row.iloc[19]) else 0  # 返点合计 (Col 19)
-
-            # 计算该合同的发布额占比（用于分摊成本）
-            if rev_total > 0:
-                ratio_1 = rev_1 / rev_total
-                ratio_2 = rev_2 / rev_total
-                ratio_3 = rev_3 / rev_total
-            else:
-                # 如果合计为0，无法分摊，成本全归为0或按其他逻辑处理
-                ratio_1 = 0
-                ratio_2 = 0
-                ratio_3 = 0
-
-            # 根据请求的月份，按单个合同的发布额占比分摊成本
-            if month == 1:
-                # 1月成本 = 成本合计 × (1月发布额 / 合计发布额)
-                result[(sheet, biz_type, '发布额1月')] = result.get((sheet, biz_type, '发布额1月'), 0) + rev_1
-                result[(sheet, biz_type, '成本1')] = result.get((sheet, biz_type, '成本1'), 0) + cost1 * ratio_1
-                result[(sheet, biz_type, '成本2')] = result.get((sheet, biz_type, '成本2'), 0) + cost2 * ratio_1
-                result[(sheet, biz_type, '成本3')] = result.get((sheet, biz_type, '成本3'), 0) + cost3 * ratio_1
-                result[(sheet, biz_type, '返点')] = result.get((sheet, biz_type, '返点'), 0) + rebate * ratio_1
-            elif month == 2:
-                # 2月成本 = 成本合计 × (2月发布额 / 合计发布额)
-                result[(sheet, biz_type, '发布额2月')] = result.get((sheet, biz_type, '发布额2月'), 0) + rev_2
-                result[(sheet, biz_type, '成本1')] = result.get((sheet, biz_type, '成本1'), 0) + cost1 * ratio_2
-                result[(sheet, biz_type, '成本2')] = result.get((sheet, biz_type, '成本2'), 0) + cost2 * ratio_2
-                result[(sheet, biz_type, '成本3')] = result.get((sheet, biz_type, '成本3'), 0) + cost3 * ratio_2
-                result[(sheet, biz_type, '返点')] = result.get((sheet, biz_type, '返点'), 0) + rebate * ratio_2
-            elif month == 3:
-                # 3月成本 = 成本合计 × (3月发布额 / 合计发布额)
-                result[(sheet, biz_type, '发布额3月')] = result.get((sheet, biz_type, '发布额3月'), 0) + rev_3
-                result[(sheet, biz_type, '成本1')] = result.get((sheet, biz_type, '成本1'), 0) + cost1 * ratio_3
-                result[(sheet, biz_type, '成本2')] = result.get((sheet, biz_type, '成本2'), 0) + cost2 * ratio_3
-                result[(sheet, biz_type, '成本3')] = result.get((sheet, biz_type, '成本3'), 0) + cost3 * ratio_3
-                result[(sheet, biz_type, '返点')] = result.get((sheet, biz_type, '返点'), 0) + rebate * ratio_3
-            else:  # month >= 4，使用合计数据（不进行分摊）
-                result[(sheet, biz_type, '发布额合计')] = result.get((sheet, biz_type, '发布额合计'), 0) + rev_total
-                result[(sheet, biz_type, '成本1')] = result.get((sheet, biz_type, '成本1'), 0) + cost1
-                result[(sheet, biz_type, '成本2')] = result.get((sheet, biz_type, '成本2'), 0) + cost2
-                result[(sheet, biz_type, '成本3')] = result.get((sheet, biz_type, '成本3'), 0) + cost3
-                result[(sheet, biz_type, '返点')] = result.get((sheet, biz_type, '返点'), 0) + rebate
+    if not processed_sheets:
+        detail = "；".join(structure_errors[:4]) if structure_errors else "没有找到可识别的发布额业务工作表"
+        raise RuntimeError(f"发布额成本明细无法读取：{detail}。请确认上传的是原始发布额成本明细，且保留“合同号、级别、发布额、成本、返点”等关键表头。")
+    if structure_errors:
+        detail = "；".join(structure_errors[:4])
+        raise RuntimeError(f"发布额成本明细结构不完整：{detail}。请检查对应工作表后再重试。")
+    if detail_rows == 0:
+        raise RuntimeError("发布额成本明细没有读取到有效合同明细。请确认文件未被删改到只剩汇总行，且业务级别列仍有内容。")
 
     return result
 

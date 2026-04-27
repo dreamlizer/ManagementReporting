@@ -1,0 +1,1008 @@
+.dashboardPage {
+  margin-top: 20px;
+}
+
+.dashboardFrameTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.dashboardFrameTitle > span {
+  color: var(--ink);
+}
+
+.dashboardFrameTitle em {
+  position: relative;
+  color: color-mix(in srgb, var(--brand) 64%, var(--sub) 36%);
+  font-size: 0.62em;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.dashboardFrameTitle em::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 12%;
+  width: 2px;
+  height: 76%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line-strong) 70%, white);
+}
+
+.dashboardEntryBtn {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ok) 78%, var(--brand) 22%) 0%, color-mix(in srgb, var(--brand-2) 92%, black 8%) 100%);
+}
+
+.dashboardContent {
+  display: grid;
+  gap: 18px;
+}
+
+.dashStateCard {
+  min-height: 420px;
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--panel) 94%, white);
+  box-shadow: 0 22px 44px color-mix(in srgb, var(--brand) 10%, transparent);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.dashStateCard strong {
+  font-size: 28px;
+}
+
+.dashStateCard span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 15px;
+}
+
+.dashStateCard.error {
+  border-color: color-mix(in srgb, var(--err) 34%, var(--line));
+  background: color-mix(in srgb, var(--soft-warn) 70%, white);
+}
+
+.dashBrief,
+.dashPanel,
+.dashMetricCard {
+  border: 1px solid color-mix(in srgb, var(--line) 86%, white);
+  background:
+    radial-gradient(760px 260px at 12% 0%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 58%),
+    color-mix(in srgb, var(--panel) 95%, white);
+  box-shadow: 0 18px 38px color-mix(in srgb, var(--brand) 9%, transparent);
+}
+
+.dashBrief {
+  border-radius: 28px;
+  padding: 22px 24px;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.dashEyebrow {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 84%, white);
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink) 20%);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dashBrief h2,
+.dashSectionHead h2 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.dashBrief h2 {
+  margin-top: 14px;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.insightList {
+  display: grid;
+  gap: 10px;
+}
+
+.insightList p {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent-soft) 60%, white);
+  color: color-mix(in srgb, var(--ink) 90%, white);
+  line-height: 1.65;
+  font-size: 15px;
+}
+
+.dashMetricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dashMetricCard {
+  min-width: 0;
+  border-radius: 22px;
+  padding: 18px 18px 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.dashKpiCard {
+  min-height: 120px;
+  padding-top: 13px;
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 16px;
+}
+
+.dashMetricCard span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dashMetricCard strong {
+  color: var(--ink);
+  font-size: clamp(25px, 2.4vw, 36px);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dashMetricCard small {
+  min-height: 18px;
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 13px;
+}
+
+.dashKpiBody,
+.dashKpiNumber {
+  min-width: 0;
+}
+
+.dashKpiBody {
+  display: flex;
+  align-items: baseline;
+}
+
+.dashKpiNumber > div {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dashKpiNumber strong {
+  color: var(--ink);
+  font-size: 43px;
+  line-height: 0.96;
+  white-space: nowrap;
+}
+
+.dashKpiNumber em {
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.dashKpiNumber.positive strong,
+.dashKpiNumber.positive em {
+  color: var(--ok);
+}
+
+.dashKpiNumber.negative strong,
+.dashKpiNumber.negative em {
+  color: var(--err);
+}
+
+.dashKpiPair {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr);
+  gap: 14px;
+  align-items: baseline;
+}
+
+.dashKpiPair .dashKpiNumber + .dashKpiNumber {
+  padding-left: 14px;
+  border-left: 1px solid color-mix(in srgb, var(--line) 82%, white);
+}
+
+.dashMetricCard.positive strong,
+.dashTone-positive {
+  color: var(--ok);
+}
+
+.dashMetricCard.negative strong,
+.dashTone-negative {
+  color: var(--err);
+}
+
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 0.75fr);
+  gap: 18px;
+}
+
+.dashboardGridTight {
+  grid-template-columns: minmax(470px, 0.8fr) minmax(620px, 1.2fr);
+  align-items: stretch;
+}
+
+.dashPanel {
+  min-width: 0;
+  border-radius: 26px;
+  padding: 20px;
+  overflow: hidden;
+}
+
+.dashSectionHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.dashSectionHead h2 {
+  font-size: 24px;
+}
+
+.dashSectionHead p {
+  margin: 6px 0 0;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+}
+
+.trendChart {
+  width: 100%;
+  aspect-ratio: 18 / 7;
+  display: block;
+  overflow: visible;
+}
+
+.chartAxis,
+.chartGrid {
+  stroke: color-mix(in srgb, var(--line) 72%, white);
+  stroke-width: 1;
+}
+
+.chartGrid {
+  stroke-dasharray: 5 7;
+}
+
+.publishBar {
+  fill: var(--chart-publish);
+}
+
+.grossBar {
+  fill: var(--chart-gross);
+}
+
+.profitLine {
+  fill: none;
+  stroke: var(--chart-profit);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profitDot {
+  fill: var(--chart-profit);
+  stroke: color-mix(in srgb, var(--panel) 90%, white);
+  stroke-width: 2;
+}
+
+.profitPointValue {
+  fill: var(--chart-profit);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.chartLabel {
+  fill: color-mix(in srgb, var(--sub) 92%, white);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chartLegendInline {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chartLegendInline span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  display: inline-block;
+  border-radius: 999px;
+}
+
+.legendPublish::before {
+  background: var(--chart-publish);
+}
+
+.legendGross::before {
+  background: var(--chart-gross);
+}
+
+.legendProfit::before {
+  background: var(--chart-profit);
+}
+
+.donutLayout {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(118px, 0.52fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.donutChart {
+  width: 100%;
+  max-width: 310px;
+  justify-self: center;
+  transform: rotate(-90deg);
+}
+
+.donutBase {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent-soft) 78%, white);
+  stroke-width: 22;
+}
+
+.donutSegment {
+  fill: none;
+  stroke-width: 22;
+  stroke-linecap: butt;
+}
+
+.donutCenterLabel,
+.donutCenterValue {
+  transform: rotate(90deg);
+  transform-origin: 105px 105px;
+  fill: var(--ink);
+  font-weight: 900;
+}
+
+.donutCenterLabel {
+  font-size: 17px;
+}
+
+.donutCenterValue {
+  font-size: 22px;
+}
+
+.donutLegend {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.donutLegendItem {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--ink) 90%, white);
+  font-size: 13px;
+}
+
+.donutLegendItem i {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.donutLegendItem span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deptBarStack,
+.waterfallStack {
+  display: grid;
+  gap: 11px;
+}
+
+.waterfallChart {
+  width: 100%;
+  aspect-ratio: 19 / 8.4;
+  display: block;
+  overflow: visible;
+}
+
+.waterfallZeroLine {
+  stroke: color-mix(in srgb, var(--line) 86%, var(--brand));
+  stroke-width: 1.4;
+}
+
+.waterfallConnector {
+  stroke: color-mix(in srgb, var(--sub) 42%, white);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+}
+
+.waterfallBar.start {
+  fill: var(--chart-publish);
+  stroke: none;
+}
+
+.waterfallBar.subtotal {
+  fill: var(--chart-gross);
+  stroke: none;
+}
+
+.waterfallPatternExpenseBase {
+  fill: color-mix(in srgb, var(--err) 10%, white);
+}
+
+.waterfallPatternExpenseStripe {
+  fill: color-mix(in srgb, var(--err) 34%, white);
+  opacity: 0.68;
+}
+
+.waterfallPatternGainBase {
+  fill: color-mix(in srgb, var(--ok) 10%, white);
+}
+
+.waterfallPatternGainStripe {
+  fill: color-mix(in srgb, var(--ok) 34%, white);
+  opacity: 0.68;
+}
+
+.waterfallBar.expense {
+  fill: url(#waterfallExpensePattern);
+  stroke: none;
+}
+
+.waterfallBar.gain {
+  fill: url(#waterfallGainPattern);
+  stroke: none;
+}
+
+.waterfallBar.result {
+  fill: color-mix(in srgb, var(--brand-2) 84%, white);
+  stroke: none;
+}
+
+.waterfallBar.result.positiveResult {
+  fill: color-mix(in srgb, var(--ok) 78%, white);
+}
+
+.waterfallBar.result.negativeResult {
+  fill: color-mix(in srgb, var(--err) 82%, white);
+}
+
+.waterfallLabel {
+  fill: color-mix(in srgb, var(--ink) 86%, white);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.waterfallValue {
+  fill: color-mix(in srgb, var(--ink) 90%, white);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.waterfallValue.negative {
+  fill: var(--err);
+}
+
+.waterfallEmpty {
+  min-height: 240px;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.deptBarRow,
+.waterfallRow {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.deptBarRow span,
+.waterfallRow span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--ink) 88%, white);
+  font-weight: 800;
+}
+
+.deptBarRow strong,
+.waterfallRow strong {
+  text-align: right;
+}
+
+.deptBarTrack,
+.waterfallTrack {
+  height: 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 78%, white);
+  overflow: hidden;
+}
+
+.deptBarTrack i,
+.waterfallTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 78%, white), color-mix(in srgb, var(--ok) 60%, white));
+}
+
+.waterfallRow.expense .waterfallTrack i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--err) 76%, white), color-mix(in srgb, var(--err) 48%, white));
+}
+
+.waterfallRow.result .waterfallTrack i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-2) 80%, white), color-mix(in srgb, var(--brand) 60%, white));
+}
+
+.comparisonGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.comparisonGrid .dashMetricCard {
+  box-shadow: none;
+}
+
+.comparisonMetricCard {
+  min-height: 118px;
+  align-content: space-between;
+  gap: 14px;
+}
+
+.comparisonMetricPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+  align-items: baseline;
+  gap: 12px;
+}
+
+.comparisonMetricSolo {
+  display: block;
+}
+
+.comparisonMetricValue {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.comparisonMetricValue + .comparisonMetricValue {
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--line) 82%, white);
+}
+
+.comparisonMetricValue strong {
+  color: var(--ink);
+  font-size: 32px;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+
+.comparisonValueWithUnit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.comparisonValueWithUnit em {
+  color: currentColor;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.comparisonMetricValue small {
+  min-height: auto;
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.comparisonMetricValue.positive strong {
+  color: var(--ok);
+}
+
+.comparisonMetricValue.negative strong {
+  color: var(--err);
+}
+
+.executiveFocusPanel {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+}
+
+.departmentFocusGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-auto-rows: minmax(82px, auto);
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+}
+
+.departmentFocusCard {
+  min-width: 0;
+  min-height: 82px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  border-radius: 16px;
+  padding: 8px 10px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 52%, white), color-mix(in srgb, var(--panel) 96%, white)),
+    white;
+  display: grid;
+  grid-template-columns: minmax(104px, 0.46fr) minmax(108px, 0.42fr) minmax(214px, 0.82fr);
+  grid-template-areas:
+    "top main stats"
+    "track track stats";
+  gap: 5px 12px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.departmentFocusTop {
+  grid-area: top;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.departmentFocusTop span {
+  color: color-mix(in srgb, var(--brand) 72%, white);
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 74%, white);
+  font-size: 12px;
+  font-weight: 900;
+  flex: 0 0 auto;
+}
+
+.departmentFocusTop h3 {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.departmentFocusMain {
+  grid-area: main;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.departmentFocusMain strong {
+  color: var(--ink);
+  font-size: 32px;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+
+.departmentFocusMain em {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.departmentFocusTrack {
+  grid-area: track;
+  width: min(100%, 280px);
+  height: 8px;
+  align-self: start;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, white);
+  overflow: hidden;
+}
+
+.departmentFocusTrack i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 82%, white), color-mix(in srgb, var(--ok) 62%, white));
+}
+
+.departmentFocusStats {
+  grid-area: stats;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(62px, 1fr));
+  justify-self: end;
+  width: min(100%, 288px);
+  gap: 6px;
+  align-self: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.departmentFocusStats span {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  justify-items: center;
+  min-height: 52px;
+  padding: 5px 6px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-soft) 58%, white);
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.departmentFocusStats i {
+  max-width: 100%;
+  overflow: hidden;
+  font-style: normal;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.departmentFocusStats b {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.departmentFocusStats b.dashTone-positive {
+  color: var(--ok);
+}
+
+.departmentFocusStats b.dashTone-negative {
+  color: var(--err);
+}
+
+.executiveTableWrap {
+  overflow-x: auto;
+}
+
+.executiveTable {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.executiveTable th,
+.executiveTable td {
+  padding: 11px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 74%, white);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.executiveTable th:first-child,
+.executiveTable td:first-child {
+  text-align: left;
+  font-weight: 900;
+}
+
+.executiveTable th {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+}
+
+.executiveTable tr.exec-subtotal td,
+.executiveTable tr.exec-total td {
+  background: color-mix(in srgb, var(--accent-soft) 72%, white);
+  font-weight: 900;
+}
+
+.executiveTable tr.exec-total td {
+  border-top: 2px solid color-mix(in srgb, var(--brand) 36%, white);
+}
+
+.appShell.theme-night .dashStateCard,
+.appShell.theme-night .dashBrief,
+.appShell.theme-night .dashPanel,
+.appShell.theme-night .dashMetricCard {
+  border-color: color-mix(in srgb, var(--line) 76%, var(--line-strong) 24%);
+  background:
+    radial-gradient(760px 260px at 12% 0%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 58%),
+    color-mix(in srgb, var(--panel) 88%, var(--bg1) 12%);
+  box-shadow: none;
+}
+
+.appShell.theme-night .dashStateCard.error {
+  border-color: color-mix(in srgb, var(--err) 42%, var(--line));
+  background: color-mix(in srgb, var(--soft-warn) 62%, var(--panel) 38%);
+}
+
+.appShell.theme-night .dashEyebrow,
+.appShell.theme-night .insightList p,
+.appShell.theme-night .departmentFocusTop span,
+.appShell.theme-night .departmentFocusStats span,
+.appShell.theme-night .deptBarTrack,
+.appShell.theme-night .waterfallTrack,
+.appShell.theme-night .departmentFocusTrack {
+  background: color-mix(in srgb, var(--brand) 12%, var(--panel) 88%);
+}
+
+.appShell.theme-night .dashMetricCard span,
+.appShell.theme-night .dashMetricCard small,
+.appShell.theme-night .dashKpiNumber em,
+.appShell.theme-night .dashSectionHead p,
+.appShell.theme-night .chartLabel,
+.appShell.theme-night .donutLegendItem span,
+.appShell.theme-night .departmentFocusMain em,
+.appShell.theme-night .departmentFocusStats span,
+.appShell.theme-night .executiveTable th {
+  color: color-mix(in srgb, var(--sub) 84%, var(--ink) 16%);
+}
+
+.appShell.theme-night .chartAxis,
+.appShell.theme-night .chartGrid,
+.appShell.theme-night .waterfallZeroLine,
+.appShell.theme-night .waterfallConnector {
+  stroke: color-mix(in srgb, var(--line) 72%, var(--sub) 28%);
+}
+
+.appShell.theme-night .donutBase {
+  stroke: color-mix(in srgb, var(--panel) 78%, var(--bg1) 22%);
+}
+
+.appShell.theme-night .profitDot {
+  stroke: color-mix(in srgb, var(--panel) 96%, var(--bg1) 4%);
+}
+
+.appShell.theme-night .departmentFocusCard {
+  border-color: color-mix(in srgb, var(--line) 74%, var(--line-strong) 26%);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--brand) 9%, var(--panel) 91%), color-mix(in srgb, var(--panel) 92%, var(--bg1) 8%));
+}
+
+.appShell.theme-night .departmentFocusTop span {
+  color: color-mix(in srgb, var(--brand) 50%, white);
+}
+
+.appShell.theme-night .departmentFocusTrack i,
+.appShell.theme-night .deptBarTrack i,
+.appShell.theme-night .waterfallRow.result .waterfallTrack i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 78%, white), color-mix(in srgb, var(--ok) 62%, var(--brand) 38%));
+}
+
+.appShell.theme-night .departmentFocusStats b,
+.appShell.theme-night .waterfallLabel,
+.appShell.theme-night .waterfallValue,
+.appShell.theme-night .executiveTable td {
+  color: var(--ink);
+}
+
+.appShell.theme-night .waterfallPatternExpenseBase {
+  fill: color-mix(in srgb, var(--err) 20%, var(--panel) 80%);
+}
+
+.appShell.theme-night .waterfallPatternExpenseStripe {
+  fill: color-mix(in srgb, var(--err) 44%, var(--panel) 56%);
+}
+
+.appShell.theme-night .waterfallPatternGainBase {
+  fill: color-mix(in srgb, var(--ok) 18%, var(--panel) 82%);
+}
+
+.appShell.theme-night .waterfallPatternGainStripe {
+  fill: color-mix(in srgb, var(--ok) 44%, var(--panel) 56%);
+}
+
+.appShell.theme-night .executiveTable th,
+.appShell.theme-night .executiveTable td {
+  border-bottom-color: color-mix(in srgb, var(--line) 72%, var(--panel) 28%);
+}
+
+.appShell.theme-night .executiveTable tr.exec-subtotal td,
+.appShell.theme-night .executiveTable tr.exec-total td {
+  background: color-mix(in srgb, var(--brand) 10%, var(--panel) 90%);
+}
+
+.appShell.theme-night .executiveTable tr.exec-total td {
+  border-top-color: color-mix(in srgb, var(--brand) 42%, var(--line));
+}
+
+@media (max-width: 1200px) {
+  .dashBrief,
+  .dashboardGrid,
+  .dashboardGridTight,
+  .comparisonGrid,
+  .departmentFocusGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashMetricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .donutLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .dashMetricGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashBrief,
+  .dashPanel {
+    padding: 16px;
+  }
+
+  .deptBarRow,
+  .waterfallRow {
+    grid-template-columns: 82px minmax(0, 1fr) 64px;
+  }
+
+  .departmentFocusCard {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "top"
+      "main"
+      "track"
+      "stats";
+  }
+
+  .departmentFocusStats {
+    grid-template-columns: 1fr;
+  }
+}

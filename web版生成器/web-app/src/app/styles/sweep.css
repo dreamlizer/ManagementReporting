@@ -1,0 +1,625 @@
+:root {
+  --page-transition-duration: 2.025s;
+  --page-transition-ease: cubic-bezier(0.18, 0.76, 0.18, 1);
+  view-transition-name: root;
+}
+
+html.routeFallbackLeaving body,
+html.routeFallbackEntering body {
+  transition:
+    opacity 0.26s ease,
+    transform 0.32s cubic-bezier(0.2, 0.72, 0.18, 1),
+    filter 0.32s ease;
+}
+
+html.routeFallbackLeaving body {
+  opacity: 0.18;
+  transform: scale(0.992);
+  filter: saturate(1.04) brightness(1.08);
+}
+
+html.routeFallbackEntering body {
+  opacity: 0;
+  transform: scale(1.006);
+  filter: saturate(1.08) brightness(1.08);
+}
+
+::view-transition-group(root) {
+  animation-duration: var(--page-transition-duration);
+  animation-timing-function: var(--page-transition-ease);
+}
+
+::view-transition-image-pair(root) {
+  isolation: isolate;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--page-transition-duration);
+  animation-timing-function: var(--page-transition-ease);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation-name: appViewOld;
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  animation-name: appViewNew;
+  z-index: 2;
+}
+
+@keyframes appViewOld {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: saturate(1) brightness(1);
+  }
+  36% {
+    opacity: 0.82;
+    transform: scale(0.996);
+    filter: saturate(1.03) brightness(1.04);
+  }
+  100% {
+    opacity: 0.1;
+    transform: scale(0.992);
+    filter: saturate(1.05) brightness(1.12);
+  }
+}
+
+@keyframes appViewNew {
+  0% {
+    opacity: 0;
+    transform: scale(1.012);
+    clip-path: circle(0% at 50% 50%);
+    filter: saturate(1.1) brightness(1.12);
+  }
+  14% {
+    opacity: 0.68;
+  }
+  62% {
+    opacity: 1;
+    clip-path: circle(82% at 50% 50%);
+    filter: saturate(1.04) brightness(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: circle(148% at 50% 50%);
+    filter: saturate(1) brightness(1);
+  }
+}
+
+.animatedSelect {
+  position: relative;
+  min-width: 98px;
+}
+
+.animatedSelectTrigger {
+  width: 100%;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 64%, white);
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 97%, white) 0%, color-mix(in srgb, var(--accent-soft) 30%, white) 100%);
+  color: var(--ink);
+  padding: 0 12px 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.18s ease, background 0.22s ease;
+}
+
+.animatedSelectTrigger:hover,
+.animatedSelect.open .animatedSelectTrigger {
+  border-color: color-mix(in srgb, var(--brand) 56%, white);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--brand) 10%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--soft-info) 70%, white) 0%, color-mix(in srgb, var(--accent-soft) 52%, white) 100%);
+}
+
+.animatedSelectTrigger:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+.animatedSelectChevron {
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid color-mix(in srgb, var(--sub) 80%, var(--ink) 20%);
+  border-bottom: 2px solid color-mix(in srgb, var(--sub) 80%, var(--ink) 20%);
+  transform: rotate(45deg) translateY(-1px);
+  transition: transform 0.22s ease, border-color 0.22s ease;
+  flex: 0 0 auto;
+}
+
+.animatedSelect.open .animatedSelectChevron {
+  transform: rotate(225deg) translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 76%, var(--ink) 24%);
+}
+
+.animatedSelectPortal {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.animatedSelectMenu {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 48%, white) 100%);
+  box-shadow: 0 20px 34px color-mix(in srgb, var(--brand) 14%, transparent);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top center;
+  transition: opacity 0.2s ease, transform 0.22s ease;
+}
+
+.animatedSelect.open .animatedSelectPortal {
+  pointer-events: auto;
+}
+
+.animatedSelect.open .animatedSelectMenu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.animatedSelectOption {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+.animatedSelectOption:hover,
+.animatedSelectOption.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-soft) 92%, white) 0%, color-mix(in srgb, var(--accent-strong) 76%, white) 100%);
+  color: color-mix(in srgb, var(--brand-2) 84%, var(--ink) 16%);
+}
+
+.animatedSelectOption:hover {
+  transform: translateX(2px);
+}
+
+.animatedSelectOption b {
+  font-size: 13px;
+}
+
+.appShell.theme-night .animatedSelectTrigger {
+  border-color: color-mix(in srgb, var(--line-strong) 76%, var(--brand) 24%);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 76%, var(--bg1) 24%) 0%, color-mix(in srgb, var(--panel) 92%, var(--bg0) 8%) 100%);
+  color: color-mix(in srgb, var(--ink) 92%, var(--brand) 8%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 70%, transparent);
+}
+
+.appShell.theme-night .animatedSelectTrigger:hover,
+.appShell.theme-night .animatedSelect.open .animatedSelectTrigger {
+  border-color: color-mix(in srgb, var(--brand) 76%, var(--line-strong) 24%);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 20%, var(--panel) 80%) 0%, color-mix(in srgb, var(--panel) 84%, var(--bg1) 16%) 100%);
+  box-shadow:
+    0 12px 24px color-mix(in srgb, var(--brand) 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 78%, transparent);
+}
+
+.appShell.theme-night .animatedSelectChevron {
+  border-color: color-mix(in srgb, var(--sub) 72%, var(--brand) 28%);
+}
+
+.appShell.theme-night .animatedSelectMenu {
+  border-color: color-mix(in srgb, var(--line-strong) 78%, var(--line) 22%);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, var(--bg1) 12%) 0%, color-mix(in srgb, var(--panel) 96%, var(--bg0) 4%) 100%);
+  box-shadow: 0 20px 34px color-mix(in srgb, var(--shadow-deep) 74%, transparent);
+}
+
+.appShell.theme-night .animatedSelectOption {
+  color: color-mix(in srgb, var(--ink) 88%, var(--sub) 12%);
+}
+
+.appShell.theme-night .animatedSelectOption:hover,
+.appShell.theme-night .animatedSelectOption.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 18%, var(--panel) 82%) 0%, color-mix(in srgb, var(--accent-strong) 52%, var(--panel) 48%) 100%);
+  color: color-mix(in srgb, var(--brand) 44%, white);
+}
+
+.homeStageCard {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 22px;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s ease,
+    border-color 0.42s ease,
+    opacity 0.42s ease;
+}
+
+.homeStageCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 16%, transparent) 0%, transparent 48%),
+    linear-gradient(180deg, color-mix(in srgb, white 16%, transparent) 0%, transparent 34%);
+  pointer-events: none;
+}
+
+.homeStageCard > * {
+  position: relative;
+  z-index: 1;
+}
+
+.homeStageHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.homeStageCopy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.homeStageNo {
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 80%, white) 0%, color-mix(in srgb, var(--accent-strong) 88%, white) 100%);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 48%, white);
+  color: color-mix(in srgb, var(--brand-2) 80%, var(--ink) 20%);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 10%, transparent);
+  flex: 0 0 auto;
+}
+
+.homeStageCopy h2 {
+  margin: 0;
+  line-height: 1.14;
+}
+
+.homeStageCopy p {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, var(--sub) 92%, white);
+  font-size: 16px;
+  line-height: 1.72;
+  max-width: 820px;
+}
+
+.homeStageActions {
+  min-width: 286px;
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+}
+
+.homePeriodInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent-soft) 52%, white);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 58%, transparent);
+}
+
+.homePeriodInline span {
+  color: color-mix(in srgb, var(--sub) 86%, white);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.homePeriodInline select {
+  min-width: 96px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 64%, white);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 96%, white);
+  color: var(--ink);
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.appShell.theme-night .homePeriodInline {
+  border-color: color-mix(in srgb, var(--line-strong) 76%, var(--brand) 24%);
+  background: color-mix(in srgb, var(--panel) 72%, var(--bg1) 28%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 70%, transparent),
+    0 12px 26px color-mix(in srgb, var(--shadow-deep) 42%, transparent);
+}
+
+.appShell.theme-night .homePeriodInline span {
+  color: color-mix(in srgb, var(--sub) 86%, var(--ink) 14%);
+}
+
+.appShell.theme-night .homePeriodInline select {
+  border-color: color-mix(in srgb, var(--line-strong) 76%, var(--brand) 24%);
+  background: color-mix(in srgb, var(--panel) 84%, var(--bg1) 16%);
+  color: var(--ink);
+}
+
+.homeLaunchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 92%, white) 0%, color-mix(in srgb, var(--brand-2) 96%, black 4%) 100%);
+  color: var(--on-brand);
+  font-size: 15px;
+  font-weight: 800;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  box-shadow: 0 16px 28px color-mix(in srgb, var(--brand) 20%, transparent);
+}
+
+.homeLaunchBtn span {
+  white-space: nowrap;
+}
+
+.homeLaunchBtn:disabled {
+  cursor: default;
+  opacity: 0.72;
+  transform: none;
+  filter: none;
+  box-shadow: 0 12px 22px color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+.processIntroPanel {
+  margin-top: 14px;
+}
+
+.processHeroCompact {
+  margin-top: 0;
+}
+
+.homeLaunchBtn:hover {
+  transform: translateY(-1px);
+  filter: saturate(1.03);
+  box-shadow: 0 20px 32px color-mix(in srgb, var(--brand) 24%, transparent);
+}
+
+.homeFileBadge {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 50%, white);
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.homeFileBadge.ready {
+  color: color-mix(in srgb, var(--brand) 84%, var(--ink) 16%);
+  background: color-mix(in srgb, var(--accent-soft) 92%, white);
+}
+
+.homeDropHint {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 15px;
+  line-height: 1.72;
+  min-height: 52px;
+}
+
+.homeMiniAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+  color: var(--on-brand);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stageTwoMainRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.currentStageTwoSlot {
+  min-height: 176px;
+}
+
+.historyStageTwoSlot {
+  min-height: 162px;
+}
+
+.homeExpandBtn {
+  min-width: 226px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 58%, white);
+  background: color-mix(in srgb, var(--panel) 90%, var(--accent-soft) 10%);
+  color: var(--ink);
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.homeExpandBtn:hover,
+.homeExpandBtn.open {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 66%, white);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+.homeHistoryRail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  margin-top: -6px;
+  transition: max-height 0.36s ease, opacity 0.26s ease, margin-top 0.36s ease;
+}
+
+.homeHistoryRail.open {
+  max-height: 420px;
+  opacity: 1;
+  margin-top: 0;
+}
+
+.homeStagePreview {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--panel) 94%, white) 0%, color-mix(in srgb, var(--accent-soft) 42%, white) 100%);
+  min-height: 148px;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.42s ease,
+    box-shadow 0.42s ease,
+    opacity 0.42s ease;
+}
+
+.previewSidebar,
+.previewMain {
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  padding: 16px;
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+}
+
+.previewSidebar span,
+.previewMain span {
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.previewSidebar b,
+.previewMain b {
+  font-size: 22px;
+  line-height: 1.24;
+}
+
+.previewLines {
+  display: grid;
+  gap: 10px;
+}
+
+.previewLines i,
+.previewTableMarks i {
+  display: block;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent-strong) 92%, white) 0%, color-mix(in srgb, var(--accent-soft) 94%, white) 100%);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+}
+
+.previewLines i:nth-child(1) {
+  width: 76%;
+  height: 16px;
+}
+
+.previewLines i:nth-child(2) {
+  width: 92%;
+  height: 16px;
+}
+
+.previewLines i:nth-child(3) {
+  width: 62%;
+  height: 16px;
+}
+
+.previewTableMarks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.previewTableMarks i {
+  height: 52px;
+}
+
+.homeStageCard.isLaunching {
+  border-color: color-mix(in srgb, var(--brand) 54%, white);
+  box-shadow: 0 26px 42px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.stageTwoCard.isLaunching .stageTwoMainRow,
+.stageTwoCard.isLaunching .homeHistoryRail {
+  transform: translateX(-92px) scale(0.93);
+  opacity: 0.18;
+}
+
+.stageTwoCard.isLaunching .stageTwoPreview {
+  transform: translateX(-18px) scale(1.01);
+  border-color: color-mix(in srgb, var(--brand) 52%, white);
+  box-shadow: 0 22px 36px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+.stageTwoMainRow,
+.homeHistoryRail {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+}
+
+@keyframes ritualPulse {
+  0%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 18px 34px color-mix(in srgb, var(--brand) 10%, transparent);
+  }
+  50% {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 40px color-mix(in srgb, var(--brand) 16%, transparent);
+  }
+}
+

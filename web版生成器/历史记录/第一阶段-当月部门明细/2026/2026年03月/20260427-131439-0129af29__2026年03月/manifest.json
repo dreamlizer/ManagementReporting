@@ -1,0 +1,43 @@
+{
+  "id": "20260427-131439-0129af29__2026年03月",
+  "kind": "stage1",
+  "title": "第一阶段｜2026年03月",
+  "year": 2026,
+  "periodLabel": "2026年03月",
+  "savedAt": "2026-04-27T05:14:39.435Z",
+  "savedAtLabel": "2026-04-27 13:14:39",
+  "folderPath": "第一阶段-当月部门明细\\2026\\2026年03月\\20260427-131439-0129af29__2026年03月",
+  "month": 3,
+  "files": [
+    {
+      "key": "revenue",
+      "label": "发布额成本明细",
+      "originalName": "2026年1-3月发布额成本明细.xlsx",
+      "storedName": "01-发布额成本明细-2026年1-3月发布额成本明细.xlsx",
+      "size": 62878
+    },
+    {
+      "key": "u8",
+      "label": "U8运营费用",
+      "originalName": "U8运营费用 3月.xlsx",
+      "storedName": "02-U8运营费用-U8运营费用 3月.xlsx",
+      "size": 399631
+    },
+    {
+      "key": "payroll",
+      "label": "法人表",
+      "originalName": "法人表-3月扣个税版.xlsx",
+      "storedName": "03-法人表-法人表-3月扣个税版.xlsx",
+      "size": 41973
+    }
+  ],
+  "outputs": [
+    {
+      "key": "monthlyResult",
+      "label": "部门决算结果",
+      "originalName": "2026年03月部门决算.xlsx",
+      "storedName": "01-部门决算结果-2026年03月部门决算.xlsx",
+      "size": 100375
+    }
+  ]
+}

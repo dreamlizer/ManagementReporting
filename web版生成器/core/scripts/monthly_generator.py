@@ -9,6 +9,9 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side, numbers
 from copy import copy
@@ -21,6 +24,62 @@ from data_loader import (
     load_legal_entity_payroll,
 )
 from settlement_processor import BASE_DIR, TEMPLATE, OUTPUT_DIR
+
+
+def _find_libreoffice() -> str | None:
+    env_bin = os.environ.get("LIBREOFFICE_BIN") or os.environ.get("SOFFICE_BIN")
+    candidates = [
+        env_bin,
+        shutil.which("soffice"),
+        shutil.which("libreoffice"),
+        r"C:\Program Files\LibreOffice\program\soffice.exe",
+        r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return str(candidate)
+    return None
+
+
+def _mark_workbook_for_excel_recalc(output_path: Path) -> None:
+    wb = openpyxl.load_workbook(output_path)
+    wb.calculation.calcMode = "auto"
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.save(output_path)
+    wb.close()
+
+
+def refresh_workbook_formulas(output_path: Path) -> str:
+    """Refresh formulas when LibreOffice is available; otherwise ask Excel to refresh on open."""
+    _mark_workbook_for_excel_recalc(output_path)
+
+    soffice = _find_libreoffice()
+    if not soffice:
+        return "marked_for_excel"
+
+    with tempfile.TemporaryDirectory(prefix="st-report-recalc-") as tmp:
+        tmp_dir = Path(tmp)
+        result = subprocess.run(
+            [
+                soffice,
+                "--headless",
+                "--convert-to",
+                "xlsx",
+                "--outdir",
+                str(tmp_dir),
+                str(output_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        recalculated = tmp_dir / output_path.name
+        if result.returncode != 0 or not recalculated.exists():
+            message = (result.stderr or result.stdout or "LibreOffice did not produce a recalculated workbook").strip()
+            raise RuntimeError(message[:300])
+        shutil.copy2(recalculated, output_path)
+    return "server_recalculated"
 
 
 def run_monthly_settlement(
@@ -106,25 +165,17 @@ def run_monthly_settlement(
         entity_mapping_path=entity_mapping_file,
     )
 
-    # 5. 重新打开，用LibreOffice公式重新计算
+    # 5. 尝试刷新公式；无 LibreOffice 时，确保 Excel 打开文件时自动重算。
     if recalc_formulas:
-        print("[公式] 准备重算Excel公式...")
+        print("[公式] 准备刷新Excel公式...")
         try:
-            import subprocess
-            recalc_script = Path(__file__).parent.parent / "plugins" / "xlsx" / "scripts" / "recalc.py"
-            if recalc_script.exists():
-                result = subprocess.run(
-                    [sys.executable, str(recalc_script), str(output_path)],
-                    capture_output=True, text=True, timeout=120
-                )
-                if result.returncode == 0:
-                    print("[公式] 重算完成")
-                else:
-                    print("[公式] 重算异常（请手动打开Excel重算）:", result.stderr[:200])
+            recalc_status = refresh_workbook_formulas(output_path)
+            if recalc_status == "server_recalculated":
+                print("[公式] 服务端公式重算完成")
             else:
-                print("[公式] recalc.py未找到，请手动打开Excel刷新公式")
+                print("[公式] 未检测到LibreOffice，已设置为Excel打开时自动重算")
         except Exception as e:
-            print(f"[公式] 重算跳过: {e}")
+            print(f"[公式] 服务端重算未完成，已保留Excel打开时自动重算标记: {e}")
 
     print(f"\n{'='*60}")
     print(f"[OK] {year}年{month:02d}月月度决算完成")
