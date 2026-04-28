@@ -10,26 +10,43 @@ from typing import Any, Dict, List
 import openpyxl
 
 from build_accumulated_settlement_from_monthly import (
-    ALL_MONTHS,
     FormulaEvaluator,
-    GROUP_SUMMARY_COL,
-    GROSS_PROFIT_ROW,
-    LABOR_COST_ROW,
-    PROFIT_ROW,
-    PUBLISH_ROW,
     load_month_matrix,
     numeric_or_none,
 )
+from rule_constants import (
+    FINAL_ALLOCATED_HEADCOUNT_ROW,
+    FINAL_BELOW_OPERATING_ROWS,
+    FINAL_EXECUTIVE_COLUMN_SPECS,
+    FINAL_FORMAL_HEADCOUNT_ROW,
+    FINAL_GROSS_PROFIT_ROW,
+    FINAL_GROUP_SUMMARY_COL,
+    FINAL_INTERN_HEADCOUNT_ROW,
+    FINAL_LABOR_COST_ROW,
+    FINAL_MAIN_DEPARTMENT_SPECS,
+    FINAL_OPERATING_EXPENSE_ROW,
+    FINAL_OUTSOURCED_HEADCOUNT_ROW,
+    FINAL_PROFIT_ROW,
+    FINAL_PUBLISH_ROW,
+    PUBLISH_REPORT_COMPONENT_COLS,
+    PUBLISH_REPORT_FORMAL_HEADCOUNT_ROW,
+    PUBLISH_REPORT_SHEET_NAME,
+    REPORT_MONTHS,
+)
 
 TEN_THOUSAND = 10000.0
-OPERATING_EXPENSE_ROW = 56
-BELOW_OPERATING_ROWS = (58, 59, 60, 61, 62)
-FORMAL_HEADCOUNT_ROW = 65
-INTERN_HEADCOUNT_ROW = 66
-OUTSOURCED_HEADCOUNT_ROW = 67
-ALLOCATED_HEADCOUNT_ROW = 68
-PUBLISH_REPORT_SHEET_NAME = "报出版同比"
-PUBLISH_REPORT_FORMAL_HEADCOUNT_ROW = 42
+ALL_MONTHS = REPORT_MONTHS
+GROUP_SUMMARY_COL = FINAL_GROUP_SUMMARY_COL
+PUBLISH_ROW = FINAL_PUBLISH_ROW
+GROSS_PROFIT_ROW = FINAL_GROSS_PROFIT_ROW
+LABOR_COST_ROW = FINAL_LABOR_COST_ROW
+OPERATING_EXPENSE_ROW = FINAL_OPERATING_EXPENSE_ROW
+PROFIT_ROW = FINAL_PROFIT_ROW
+BELOW_OPERATING_ROWS = FINAL_BELOW_OPERATING_ROWS
+FORMAL_HEADCOUNT_ROW = FINAL_FORMAL_HEADCOUNT_ROW
+INTERN_HEADCOUNT_ROW = FINAL_INTERN_HEADCOUNT_ROW
+OUTSOURCED_HEADCOUNT_ROW = FINAL_OUTSOURCED_HEADCOUNT_ROW
+ALLOCATED_HEADCOUNT_ROW = FINAL_ALLOCATED_HEADCOUNT_ROW
 HEADCOUNT_DETAIL_ROWS = (
     FORMAL_HEADCOUNT_ROW,
     INTERN_HEADCOUNT_ROW,
@@ -44,27 +61,8 @@ BUDGET_FALLBACKS_BY_YEAR = {
     }
 }
 
-MAIN_DEPARTMENTS = [
-    {"name": "泡泡网", "col": 5},
-    {"name": "IT168", "col": 9},
-    {"name": "流量事业部", "col": 10},
-    {"name": "平台营销", "col": 14},
-    {"name": "MCN业务部", "col": 18},
-    {"name": "ITPUB", "col": 26},
-    {"name": "UX", "col": 22},
-    {"name": "职能部门", "col": 33},
-    {"name": "公司层面", "col": 34},
-]
-
-EXECUTIVE_COLUMNS = [
-    {"name": "科技合计", "col": 19, "kind": "subtotal"},
-    {"name": "ITPUB", "col": 26, "kind": "business"},
-    {"name": "UX", "col": 22, "kind": "business"},
-    {"name": "职能部门", "col": 33, "kind": "support"},
-    {"name": "公司层面", "col": 34, "kind": "support"},
-    {"name": "集团合计", "col": 35, "kind": "total"},
-]
-PUBLISH_REPORT_COMPONENT_COLS = (5, 9, 10, 11, 14, 26, 22, 27, 28, 29, 30, 31, 32, 34)
+MAIN_DEPARTMENTS = [dict(item) for item in FINAL_MAIN_DEPARTMENT_SPECS]
+EXECUTIVE_COLUMNS = [dict(item) for item in FINAL_EXECUTIVE_COLUMN_SPECS]
 
 
 def parse_args() -> argparse.Namespace:

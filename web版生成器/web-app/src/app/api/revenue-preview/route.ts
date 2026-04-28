@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const revenue = formData.get("revenue");
 
     if (!isUploadedFile(revenue)) {
-      return jsonError("Please upload revenue workbook first.", 400);
+      return jsonError("请先上传发布额成本明细文件。", 400);
     }
 
     const revenuePath = path.join(tmpDir, normalizeFileName(revenue.name || "revenue.xlsx"));
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     );
     const summary = parseSummaryPayload(stdout);
     if (!summary) {
-      return jsonError("Preview summary not found in python output.");
+      return jsonError("发布额成本预校已运行，但没有读到核对摘要。请重新保存文件后再试。");
     }
 
     return NextResponse.json({
@@ -52,9 +52,9 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
-    return jsonError(`Preview failed: ${simplifyPythonMessage(message, {
+    return jsonError(simplifyPythonMessage(message, {
       badWorkbookMessage: "上传的发布额成本明细不是有效的 Excel 工作簿。请确认文件已保存完成后再上传。"
-    })}`);
+    }));
   } finally {
     await cleanupTempDir(tmpDir);
   }

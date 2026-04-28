@@ -2,7 +2,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { getProjectPaths, isUploadedFile, normalizeFileName, runPythonScript, saveUpload } from "../_shared/execution";
 import { cleanupTempDir, createTempWorkDir, jsonError, parseYearMonth } from "../_shared/http";
-import { parseSummaryPayload } from "../_shared/summary";
+import { parseSummaryPayload, simplifyPythonMessage } from "../_shared/summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const payroll = formData.get("payroll");
 
     if (!isUploadedFile(payroll)) {
-      return jsonError("Please upload payroll workbook first.", 400);
+      return jsonError("请先上传法人表文件。", 400);
     }
 
     const payrollPath = path.join(tmpDir, normalizeFileName(payroll.name || "payroll.xlsx"));
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     );
     const summary = parseSummaryPayload(stdout);
     if (!summary) {
-      return jsonError("Payroll preview summary not found in python output.");
+      return jsonError("法人表预校已运行，但没有读到核对摘要。请重新保存文件后再试。");
     }
 
     return NextResponse.json({
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return jsonError(`Preview failed: ${message}`);
+    return jsonError(simplifyPythonMessage(message));
   } finally {
     await cleanupTempDir(tmpDir);
   }

@@ -9,7 +9,7 @@ import {
 import { cleanupTempDir, createTempWorkDir, jsonError, parseYearMonth } from "../_shared/http";
 import { saveDashboardHistory } from "../_shared/history-store";
 import { appendMonthFileArgs, monthsWithUploads, saveMonthUploads } from "../_shared/month-uploads";
-import { parseSummaryPayload, simplifyPythonMessage } from "../_shared/summary";
+import { describeMissingRequiredFiles, parseSummaryPayload, simplifyPythonMessage } from "../_shared/summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     ];
     const missing = await missingRequiredPaths(requiredPaths);
     if (missing.length) {
-      return jsonError(`Missing required files: ${missing.join(", ")}`);
+      return jsonError(describeMissingRequiredFiles(missing));
     }
 
     const scriptArgs = [

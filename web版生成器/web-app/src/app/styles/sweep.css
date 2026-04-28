@@ -282,21 +282,22 @@ html.routeFallbackEntering body {
 .homeStageCopy {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex: 1 1 auto;
+  gap: 10px;
   min-width: 0;
 }
 
 .homeStageNo {
-  width: 54px;
-  height: 54px;
-  border-radius: 18px;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 80%, white) 0%, color-mix(in srgb, var(--accent-strong) 88%, white) 100%);
   border: 1px solid color-mix(in srgb, var(--line-strong) 48%, white);
   color: color-mix(in srgb, var(--brand-2) 80%, var(--ink) 20%);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: 0.4px;
   box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 10%, transparent);
@@ -305,7 +306,12 @@ html.routeFallbackEntering body {
 
 .homeStageCopy h2 {
   margin: 0;
-  line-height: 1.14;
+  font-size: clamp(25px, 2vw, 34px);
+  line-height: 1.08;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .homeStageCopy p {
@@ -326,13 +332,14 @@ html.routeFallbackEntering body {
 .homePeriodInline {
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 10px;
-  min-height: 56px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--accent-soft) 52%, white);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 58%, transparent);
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .homePeriodInline span {
@@ -340,6 +347,7 @@ html.routeFallbackEntering body {
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .homePeriodInline select {
@@ -355,11 +363,9 @@ html.routeFallbackEntering body {
 }
 
 .appShell.theme-night .homePeriodInline {
-  border-color: color-mix(in srgb, var(--line-strong) 76%, var(--brand) 24%);
-  background: color-mix(in srgb, var(--panel) 72%, var(--bg1) 28%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 70%, transparent),
-    0 12px 26px color-mix(in srgb, var(--shadow-deep) 42%, transparent);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .appShell.theme-night .homePeriodInline span {

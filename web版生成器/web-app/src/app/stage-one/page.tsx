@@ -14,9 +14,10 @@ import {
   revokeDownloadPayload
 } from "../_lib/download-payload";
 import { HistoryRecord } from "../_lib/history-client";
+import { STAGE_ONE_FILE_SPECS } from "../_lib/file-rules";
 import { consumeStageOneDraft, stageOneDraftSignature, stashStageOneDraft } from "../_lib/staged-files";
 import { VIEW_TRANSITION_BRIDGE_DELAY, useTransitionRouter } from "../_lib/view-transitions";
-import { Locale, STAGE_ONE_COPY, STAGE_ONE_FILE_SPECS, STAGE_ONE_MONTH_OPTIONS, STAGE_ONE_YEAR_OPTIONS } from "./content";
+import { Locale, STAGE_ONE_COPY, STAGE_ONE_MONTH_OPTIONS, STAGE_ONE_YEAR_OPTIONS } from "./content";
 import { StageOneDetailModal } from "./detail-modal";
 import { StageOneResultPanel } from "./result-panel";
 import {
@@ -41,7 +42,6 @@ import {
   hasU8Preview,
   isExcel,
   isExpectedFileName,
-  middleEllipsis,
   monthInFileName,
   normalizeValidationSummary,
   payrollStatus as getPayrollStatus,

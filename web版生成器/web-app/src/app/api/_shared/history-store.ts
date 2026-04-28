@@ -4,6 +4,7 @@ import path from "node:path";
 import { getProjectPaths, normalizeFileName } from "./execution";
 
 export type HistoryKind = "stage1" | "stage2" | "dashboard";
+export type HistoryListScope = "active" | "archived" | "all";
 
 export type HistoryFileEntry = {
   key: string;
@@ -31,6 +32,8 @@ export type HistoryManifest = {
   periodLabel: string;
   savedAt: string;
   savedAtLabel: string;
+  archivedAt?: string;
+  archivedAtLabel?: string;
   folderPath: string;
   files: HistoryFileEntry[];
   outputs?: HistoryFileEntry[];
@@ -261,21 +264,52 @@ export async function saveDashboardHistory(input: DashboardHistoryInput): Promis
   return manifest;
 }
 
-export async function listHistory(kind: HistoryKind): Promise<HistoryManifest[]> {
+export async function listHistory(kind: HistoryKind, scope: HistoryListScope = "active"): Promise<HistoryManifest[]> {
   const baseDir = path.join(historyRoot(), KIND_DIR[kind]);
   const manifestPaths = await collectManifestPaths(baseDir);
   const manifests = (await Promise.all(manifestPaths.map(readManifest))).filter(Boolean) as HistoryManifest[];
   return manifests
     .filter((manifest) => manifest.kind === kind)
+    .filter((manifest) => {
+      if (scope === "all") return true;
+      const archived = Boolean(manifest.archivedAt);
+      return scope === "archived" ? archived : !archived;
+    })
     .sort((left, right) => right.savedAt.localeCompare(left.savedAt));
 }
 
 export async function findHistory(kind: HistoryKind, id: string): Promise<{ manifest: HistoryManifest; recordDir: string } | null> {
-  const records = await listHistory(kind);
+  const records = await listHistory(kind, "all");
   const manifest = records.find((item) => item.id === id);
   if (!manifest) return null;
   const recordDir = path.join(historyRoot(), manifest.folderPath);
   return { manifest, recordDir };
+}
+
+export async function archiveHistory(kind: HistoryKind, id: string): Promise<HistoryManifest | null> {
+  const found = await findHistory(kind, id);
+  if (!found) return null;
+  if (found.manifest.archivedAt) return found.manifest;
+
+  const timestamp = formatLocalTimestamp();
+  const manifest: HistoryManifest = {
+    ...found.manifest,
+    archivedAt: new Date().toISOString(),
+    archivedAtLabel: timestamp.label
+  };
+  await writeJson(path.join(found.recordDir, MANIFEST_FILE), manifest);
+  return manifest;
+}
+
+export async function restoreHistory(kind: HistoryKind, id: string): Promise<HistoryManifest | null> {
+  const found = await findHistory(kind, id);
+  if (!found) return null;
+
+  const manifest: HistoryManifest = { ...found.manifest };
+  delete manifest.archivedAt;
+  delete manifest.archivedAtLabel;
+  await writeJson(path.join(found.recordDir, MANIFEST_FILE), manifest);
+  return manifest;
 }
 
 export async function deleteHistory(kind: HistoryKind, id: string): Promise<boolean> {

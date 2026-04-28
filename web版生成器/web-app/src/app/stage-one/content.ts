@@ -1,3 +1,5 @@
+import { MONTH_VALUES, YEAR_VALUES } from "../_lib/months";
+
 export type Locale = "zh" | "en";
 
 export const STAGE_ONE_COPY = {
@@ -179,11 +181,7 @@ export const STAGE_ONE_COPY = {
   }
 } as const;
 
-export const STAGE_ONE_FILE_SPECS: Array<{ key: "revenue" | "u8" | "payroll"; matchAny: string[] }> = [
-  { key: "revenue", matchAny: ["收入", "发布额"] },
-  { key: "u8", matchAny: ["费用"] },
-  { key: "payroll", matchAny: ["工资", "人力成本", "人工成本", "薪资", "薪酬", "人力", "社保", "法人表"] }
-];
+export { STAGE_ONE_FILE_SPECS } from "../_lib/file-rules";
 
-export const STAGE_ONE_YEAR_OPTIONS = Array.from({ length: 11 }, (_, index) => String(2020 + index));
-export const STAGE_ONE_MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1));
+export const STAGE_ONE_YEAR_OPTIONS = YEAR_VALUES;
+export const STAGE_ONE_MONTH_OPTIONS = MONTH_VALUES;

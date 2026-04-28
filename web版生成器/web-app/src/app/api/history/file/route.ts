@@ -15,10 +15,10 @@ export async function GET(req: Request) {
   const kind = parseKind(url.searchParams.get("kind"));
   const id = url.searchParams.get("id");
   const key = url.searchParams.get("key");
-  if (!kind || !id || !key) return jsonError("Invalid history file request.", 400);
+  if (!kind || !id || !key) return jsonError("历史文件信息不完整。请重新打开历史记录后再试。", 400);
 
   const result = await readHistorySourceFile(kind, id, key);
-  if (!result) return jsonError("History file not found.", 404);
+  if (!result) return jsonError("这份历史文件不存在，可能已经被清理或移动。", 404);
 
   return new NextResponse(result.bytes, {
     headers: {
@@ -28,4 +28,3 @@ export async function GET(req: Request) {
     }
   });
 }
-

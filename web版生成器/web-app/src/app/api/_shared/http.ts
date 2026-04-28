@@ -66,7 +66,7 @@ export function parseYear(formData: FormData): ParsedResult<number> {
   const raw = String(formData.get("year") ?? "").trim();
   const value = Number(raw);
   if (!Number.isInteger(value) || value < 2000 || value > 2100) {
-    return { ok: false, response: jsonError("Invalid year. Use 2000-2100.", 400) };
+    return { ok: false, response: jsonError("报表年份不正确。请选择 2000 到 2100 之间的年份。", 400) };
   }
   return { ok: true, value };
 }
@@ -75,7 +75,7 @@ export function parseMonth(formData: FormData): ParsedResult<number> {
   const raw = String(formData.get("month") ?? "").trim();
   const value = Number(raw);
   if (!Number.isInteger(value) || value < 1 || value > 12) {
-    return { ok: false, response: jsonError("Invalid month. Use 1-12.", 400) };
+    return { ok: false, response: jsonError("报表月份不正确。请选择 1 到 12 月。", 400) };
   }
   return { ok: true, value };
 }

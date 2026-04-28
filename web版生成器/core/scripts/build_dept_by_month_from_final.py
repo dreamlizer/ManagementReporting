@@ -15,84 +15,38 @@ from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import column_index_from_string, get_column_letter
 
+from rule_constants import (
+    FINAL_DATA_ROWS,
+    FINAL_GROUP_COMPONENT_SHEETS,
+    FINAL_KEY_ROWS,
+    FINAL_MONTH_TO_TARGET_COL,
+    FINAL_PROFIT_ROW,
+    FINAL_REQUIRED_ROW_LABELS as SHARED_FINAL_REQUIRED_ROW_LABELS,
+    FINAL_GROUP_ROLLUP_NOTE,
+    FINAL_SHEET_DISPLAY_ORDER,
+    FINAL_SHEET_TO_SOURCE_COL,
+    FINAL_SOURCE_LABEL_HINTS as SHARED_FINAL_SOURCE_LABEL_HINTS,
+    FINAL_TECH_DETAIL_SHEETS,
+    REPORT_MONTHS,
+)
+
 
 FINAL_SHEET_NAME = "终"
 DETAIL_SHEET_NAME = "部门明细"
 ADJUST_SHEET_NAME = "调整"
-DATA_ROWS = range(6, 74)
-ALL_MONTHS = tuple(range(1, 13))
-MONTH_TO_TARGET_COL = {
-    1: 2,   # B
-    2: 3,   # C
-    3: 4,   # D
-    4: 6,   # F
-    5: 7,   # G
-    6: 8,   # H
-    7: 10,  # J
-    8: 11,  # K
-    9: 12,  # L
-    10: 14, # N
-    11: 15, # O
-    12: 16, # P
-}
-DISPLAY_SHEET_ORDER = [
-    "泡泡网",
-    "IT168",
-    "流量事业部",
-    "平台营销",
-    "MCN业务部",
-    "科技合计",
-    "UX",
-    "ITPUB",
-    "职能部门",
-    "公司层面",
-    "集团",
-]
+DATA_ROWS = FINAL_DATA_ROWS
+ALL_MONTHS = REPORT_MONTHS
+MONTH_TO_TARGET_COL = dict(FINAL_MONTH_TO_TARGET_COL)
+DISPLAY_SHEET_ORDER = list(FINAL_SHEET_DISPLAY_ORDER)
 DISPLAY_SHEET_INDEX = {name: idx for idx, name in enumerate(DISPLAY_SHEET_ORDER)}
-TECH_DETAIL_SHEETS = ["泡泡网", "IT168", "流量事业部", "平台营销", "MCN业务部"]
-GROUP_COMPONENT_SHEETS = ["科技合计", "UX", "ITPUB", "职能部门", "公司层面"]
-SHEET_TO_SOURCE_COL: Dict[str, int] = {
-    "泡泡网": 5,      # E
-    "IT168": 9,      # I
-    "流量事业部": 10,  # J
-    "平台营销": 14,    # N
-    "MCN业务部": 18,  # R
-    "科技合计": 19,   # S
-    "UX": 22,        # V
-    "ITPUB": 26,     # Z
-    "职能部门": 33,  # AG
-    "公司层面": 34,  # AH
-    "集团": 35,      # AI
-}
-GROUP_ROLLUP_NOTE = "集团口径 = 科技合计 + UX + ITPUB + 职能部门 + 公司层面；科技合计已包含泡泡网、IT168、流量事业部、平台营销、MCN业务部，所以不能把整张明细表所有行直接再相加一次。"
-KEY_ROWS = {
-    6: "发布额",
-    21: "毛利",
-    35: "人力成本小计",
-    56: "运营费用合计",
-    63: "利润",
-}
-FINAL_REQUIRED_ROW_LABELS = {
-    **KEY_ROWS,
-    65: "正式员工人数",
-    66: "实习生人数",
-    67: "外包/兼职人数",
-    68: "分摊人数",
-}
-FINAL_SOURCE_LABEL_HINTS = {
-    "泡泡网": ("泡泡",),
-    "IT168": ("IT168",),
-    "流量事业部": ("流量事业部",),
-    "平台营销": ("平台营销",),
-    "MCN业务部": ("MCN",),
-    "科技合计": ("科技合计",),
-    "UX": ("UX",),
-    "ITPUB": ("ITPUB",),
-    "职能部门": ("职能",),
-    "公司层面": ("公司层面",),
-    "集团": ("合计", "集团"),
-}
-PROFIT_ROW = 63
+TECH_DETAIL_SHEETS = list(FINAL_TECH_DETAIL_SHEETS)
+GROUP_COMPONENT_SHEETS = list(FINAL_GROUP_COMPONENT_SHEETS)
+SHEET_TO_SOURCE_COL: Dict[str, int] = dict(FINAL_SHEET_TO_SOURCE_COL)
+GROUP_ROLLUP_NOTE = FINAL_GROUP_ROLLUP_NOTE
+KEY_ROWS = dict(FINAL_KEY_ROWS)
+FINAL_REQUIRED_ROW_LABELS = dict(SHARED_FINAL_REQUIRED_ROW_LABELS)
+FINAL_SOURCE_LABEL_HINTS = dict(SHARED_FINAL_SOURCE_LABEL_HINTS)
+PROFIT_ROW = FINAL_PROFIT_ROW
 SNAPSHOT_RECON_SHEET_NAME = "终快照纵向核对"
 QUOTED_REF_RE = re.compile(r"'(?:[^']|'')+'!\$?[A-Z]{1,3}\$?\d+")
 UNQUOTED_REF_RE = re.compile(r"[^'!+\-*/^(),:<>=\s]+!\$?[A-Z]{1,3}\$?\d+")

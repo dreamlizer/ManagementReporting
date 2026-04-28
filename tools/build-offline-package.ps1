@@ -25,6 +25,24 @@ function Copy-Dir($source, $target) {
   }
 }
 
+function Remove-PythonCacheFiles($root) {
+  if (!(Test-Path $root)) {
+    return
+  }
+
+  Get-ChildItem -LiteralPath $root -Directory -Recurse -Force -Filter "__pycache__" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending |
+    ForEach-Object {
+      Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+  Get-ChildItem -LiteralPath $root -File -Recurse -Force -ErrorAction SilentlyContinue |
+    Where-Object { $_.Extension -in @(".pyc", ".pyo") } |
+    ForEach-Object {
+      Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Write-Utf8File($path, $content) {
   New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
   [System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($false))
@@ -206,7 +224,9 @@ Write-Utf8File (Join-Path $packageRoot "历史记录\README.txt") "这里会保�
 
 New-Item -ItemType Directory -Path (Join-Path $targetRuntime "node") -Force | Out-Null
 Copy-Item -LiteralPath $nodeExe -Destination (Join-Path $targetRuntime "node\node.exe") -Force
-Copy-Dir $pythonRoot (Join-Path $targetRuntime "python")
+$targetPythonRoot = Join-Path $targetRuntime "python"
+Copy-Dir $pythonRoot $targetPythonRoot
+Remove-PythonCacheFiles $targetPythonRoot
 
 $launcherPng = Join-Path $targetAssets "launcher-logo.png"
 $launcherIco = Join-Path $targetAssets "launcher-logo.ico"

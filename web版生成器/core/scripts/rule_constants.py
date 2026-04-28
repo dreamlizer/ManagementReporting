@@ -9,6 +9,42 @@ business logic or execution flow.
 NON_OPERATING_SETTLEMENT_COLS = {"AA", "AC", "AF", "AH"}
 U8_WRITE_ROWS = list(range(15, 19)) + [33] + list(range(36, 55)) + [58, 59]
 U8_VALID_ROWS = set(U8_WRITE_ROWS)
+ACCOUNT_TO_ROW = {
+    "工资": 27,
+    "年度奖金": 29,
+    "提成": 26,
+    "奖惩基金": 31,
+    "社保": 29,
+    "裁撤成本": 28,
+    "职工福利费": 33,
+    "劳务费": 16,
+    "推广费": 15,
+    "交际费": 17,
+    "会议费": 45,
+    "差旅费": 39,
+    "交通费": 43,
+    "车辆费用": 44,
+    "通讯费": 42,
+    "房租及杂费": 46,
+    "办公费用": 47,
+    "资产维修费": 48,
+    "累计折旧": 50,
+    "无形资产摊销": 51,
+    "IDC费用": 52,
+    "培训费": 36,
+    "活动费": 18,
+    "专业服务费": 49,
+    "其他": 54,
+    "坏账准备": 53,
+    "税金及附加": 14,
+    "折旧摊销": 58,
+    "财务费用": 59,
+    "其他税金": 60,
+    "所得税": 60,
+    "营业外": 61,
+    "专项活动费": 37,
+}
+REPORT_MONTHS = tuple(range(1, 13))
 
 REVENUE_SHEET_PAOPAO = "泡泡网"
 REVENUE_SHEET_IT168 = "IT168"
@@ -28,6 +64,8 @@ REVENUE_BIZ_SELF_MEDIA = "自媒体"
 REVENUE_BIZ_TRADITIONAL = "传统"
 REVENUE_BIZ_CONFERENCE = "大会"
 REVENUE_BIZ_TRAINING = "培训"
+REVENUE_COST_METRICS = ("成本1", "成本2", "成本3")
+REVENUE_REBATE_METRIC = "返点"
 REVENUE_BIZ_LEVEL_COL_BY_SHEET = {
     REVENUE_SHEET_PAOPAO: 1,
     REVENUE_SHEET_IT168: 1,
@@ -93,10 +131,10 @@ def revenue_publish_metric_for_month(month: int) -> str:
 def revenue_metric_map_for_month(month: int) -> dict[int, str]:
     return {
         6: revenue_publish_metric_for_month(month),
-        9: "返点",
-        10: "成本1",
-        11: "成本2",
-        12: "成本3",
+        9: REVENUE_REBATE_METRIC,
+        10: REVENUE_COST_METRICS[0],
+        11: REVENUE_COST_METRICS[1],
+        12: REVENUE_COST_METRICS[2],
     }
 
 
@@ -177,13 +215,6 @@ PAYROLL_KEY_REWARD = "求和项:绩效奖金"
 PAYROLL_KEY_PROJECT = "求和项:项目奖金"
 PAYROLL_KEY_COMMISSION = "求和项:提成"
 PAYROLL_KEY_LAYOFF = "求和项:离职补偿（不扣税）"
-PAYROLL_KEY_BONUS_CURRENT = "求和项:本月应发工资"
-PAYROLL_KEY_WELFARE = "求和项:福利费"
-PAYROLL_KEY_TRAINING = "求和项:培训费"
-PAYROLL_KEY_UNION = "求和项:工会费"
-PAYROLL_KEY_LABOR_PROTECTION = "求和项:劳动保护费"
-PAYROLL_KEY_LABOR_SERVICE = "求和项:劳务费"
-PAYROLL_KEY_RECRUITMENT = "求和项:招聘费"
 PAYROLL_KEY_SERVICE_SB = "求和项:服务费（社保）"
 PAYROLL_KEY_SERVICE_SB_ALT = "求和项:服务费(社保）"
 
@@ -195,3 +226,163 @@ PAYROLL_SB_KEYS = [
     "求和项:住房公积金企业",
     "求和项:管理服务费",
 ]
+
+FINAL_SHEET_DISPLAY_ORDER = (
+    "泡泡网",
+    "IT168",
+    "流量事业部",
+    "平台营销",
+    "MCN业务部",
+    "科技合计",
+    "UX",
+    "ITPUB",
+    "职能部门",
+    "公司层面",
+    "集团",
+)
+FINAL_TECH_DETAIL_SHEETS = FINAL_SHEET_DISPLAY_ORDER[:5]
+FINAL_GROUP_COMPONENT_SHEETS = ("科技合计", "UX", "ITPUB", "职能部门", "公司层面")
+FINAL_SHEET_TO_SOURCE_COL = {
+    "泡泡网": 5,      # E
+    "IT168": 9,      # I
+    "流量事业部": 10,  # J
+    "平台营销": 14,    # N
+    "MCN业务部": 18,  # R
+    "科技合计": 19,   # S
+    "UX": 22,        # V
+    "ITPUB": 26,     # Z
+    "职能部门": 33,  # AG
+    "公司层面": 34,  # AH
+    "集团": 35,      # AI
+}
+FINAL_GROUP_SUMMARY_COL = FINAL_SHEET_TO_SOURCE_COL["集团"]
+FINAL_DATA_ROWS = range(6, 74)
+FINAL_VISIBLE_ROWS = range(3, 74)
+FINAL_DATA_COLS = range(2, FINAL_GROUP_SUMMARY_COL + 1)
+FINAL_VISIBLE_MAX_COL = FINAL_GROUP_SUMMARY_COL
+FINAL_MONTH_TO_TARGET_COL = {
+    1: 2,   # B
+    2: 3,   # C
+    3: 4,   # D
+    4: 6,   # F
+    5: 7,   # G
+    6: 8,   # H
+    7: 10,  # J
+    8: 11,  # K
+    9: 12,  # L
+    10: 14, # N
+    11: 15, # O
+    12: 16, # P
+}
+FINAL_PUBLISH_ROW = 6
+FINAL_GROSS_PROFIT_ROW = 21
+FINAL_LABOR_COST_ROW = 35
+FINAL_OPERATING_EXPENSE_ROW = 56
+FINAL_PROFIT_ROW = 63
+FINAL_FORMAL_HEADCOUNT_ROW = 65
+FINAL_INTERN_HEADCOUNT_ROW = 66
+FINAL_OUTSOURCED_HEADCOUNT_ROW = 67
+FINAL_ALLOCATED_HEADCOUNT_ROW = 68
+FINAL_HEADCOUNT_ROWS = {
+    FINAL_FORMAL_HEADCOUNT_ROW,
+    FINAL_INTERN_HEADCOUNT_ROW,
+    FINAL_OUTSOURCED_HEADCOUNT_ROW,
+    FINAL_ALLOCATED_HEADCOUNT_ROW,
+}
+FINAL_BELOW_OPERATING_ROWS = (58, 59, 60, 61, 62)
+FINAL_KEY_ROWS = {
+    FINAL_PUBLISH_ROW: "发布额",
+    FINAL_GROSS_PROFIT_ROW: "毛利",
+    FINAL_LABOR_COST_ROW: "人力成本小计",
+    FINAL_OPERATING_EXPENSE_ROW: "运营费用合计",
+    FINAL_PROFIT_ROW: "利润",
+}
+FINAL_REQUIRED_ROW_LABELS = {
+    **FINAL_KEY_ROWS,
+    FINAL_FORMAL_HEADCOUNT_ROW: "正式员工人数",
+    FINAL_INTERN_HEADCOUNT_ROW: "实习生人数",
+    FINAL_OUTSOURCED_HEADCOUNT_ROW: "外包/兼职人数",
+    FINAL_ALLOCATED_HEADCOUNT_ROW: "分摊人数",
+}
+FINAL_GROUP_ROLLUP_NOTE = (
+    "集团口径 = 科技合计 + UX + ITPUB + 职能部门 + 公司层面；"
+    "科技合计已包含泡泡网、IT168、流量事业部、平台营销、MCN业务部，"
+    "所以不能把整张明细表所有行直接再相加一次。"
+)
+FINAL_SOURCE_LABEL_HINTS = {
+    "泡泡网": ("泡泡",),
+    "IT168": ("IT168",),
+    "流量事业部": ("流量事业部",),
+    "平台营销": ("平台营销",),
+    "MCN业务部": ("MCN",),
+    "科技合计": ("科技合计",),
+    "UX": ("UX",),
+    "ITPUB": ("ITPUB",),
+    "职能部门": ("职能",),
+    "公司层面": ("公司层面",),
+    "集团": ("合计", "集团"),
+}
+FINAL_MAIN_DEPARTMENT_SPECS = (
+    {"name": "泡泡网", "col": FINAL_SHEET_TO_SOURCE_COL["泡泡网"]},
+    {"name": "IT168", "col": FINAL_SHEET_TO_SOURCE_COL["IT168"]},
+    {"name": "流量事业部", "col": FINAL_SHEET_TO_SOURCE_COL["流量事业部"]},
+    {"name": "平台营销", "col": FINAL_SHEET_TO_SOURCE_COL["平台营销"]},
+    {"name": "MCN业务部", "col": FINAL_SHEET_TO_SOURCE_COL["MCN业务部"]},
+    {"name": "ITPUB", "col": FINAL_SHEET_TO_SOURCE_COL["ITPUB"]},
+    {"name": "UX", "col": FINAL_SHEET_TO_SOURCE_COL["UX"]},
+    {"name": "职能部门", "col": FINAL_SHEET_TO_SOURCE_COL["职能部门"]},
+    {"name": "公司层面", "col": FINAL_SHEET_TO_SOURCE_COL["公司层面"]},
+)
+FINAL_EXECUTIVE_COLUMN_SPECS = (
+    {"name": "科技合计", "col": FINAL_SHEET_TO_SOURCE_COL["科技合计"], "kind": "subtotal"},
+    {"name": "ITPUB", "col": FINAL_SHEET_TO_SOURCE_COL["ITPUB"], "kind": "business"},
+    {"name": "UX", "col": FINAL_SHEET_TO_SOURCE_COL["UX"], "kind": "business"},
+    {"name": "职能部门", "col": FINAL_SHEET_TO_SOURCE_COL["职能部门"], "kind": "support"},
+    {"name": "公司层面", "col": FINAL_SHEET_TO_SOURCE_COL["公司层面"], "kind": "support"},
+    {"name": "集团合计", "col": FINAL_GROUP_SUMMARY_COL, "kind": "total"},
+)
+PUBLISH_REPORT_COMPONENT_COLS = (
+    5,
+    9,
+    10,
+    11,
+    14,
+    26,
+    22,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    34,
+)
+PUBLISH_REPORT_SHEET_NAME = "报出版同比"
+PUBLISH_REPORT_FORMAL_HEADCOUNT_ROW = 42
+PUBLISH_REPORT_TEN_THOUSAND_SOURCE_CELLS = ("C3", "D3", "E3", "F3", "G3", "J3", "K3", "L3", "M3")
+PUBLISH_REPORT_COLUMN_WIDTHS = {
+    "B": 12.5,
+    "C": 12.5,
+    "D": 12.5,
+    "E": 11.5,
+    "F": 11.5,
+    "G": 11.5,
+    "H": 11.5,
+    "I": 12.5,
+    "J": 12.5,
+    "K": 12.5,
+    "L": 11.5,
+    "M": 11.5,
+    "Q": 12.5,
+    "R": 12.5,
+    "T": 12.5,
+    "U": 12.5,
+    "V": 12.5,
+    "W": 12.5,
+    "X": 12.5,
+    "Y": 12.5,
+    "Z": 12.5,
+    "AA": 12.5,
+    "AB": 12.5,
+    "AC": 12.5,
+}

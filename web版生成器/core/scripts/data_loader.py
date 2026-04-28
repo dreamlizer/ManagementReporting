@@ -6,7 +6,6 @@
 import os
 import pandas as pd
 import openpyxl
-import yaml
 from pathlib import Path
 import re
 import json
@@ -14,19 +13,22 @@ import subprocess
 from typing import Dict
 from u8_rules import (
     dedupe_parent_child_dept_columns as shared_dedupe_parent_child_dept_columns,
+    load_entity_mapping_config,
     parse_u8_dept_code as shared_parse_u8_dept_code,
 )
 from rule_constants import (
+    REVENUE_COST_METRICS,
+    REVENUE_REBATE_METRIC,
     REVENUE_SOURCE_SHEETS,
     canonical_revenue_sheet_name,
     normalize_revenue_biz_type,
+    revenue_publish_metric_for_month,
 )
 from revenue_structure import (
     RevenueStructureError,
     detect_revenue_columns,
     is_revenue_total_row,
-    revenue_publish_for_month,
-    revenue_ratio_for_month,
+    revenue_month_amounts,
     revenue_values_from_row,
     row_text_at,
 )
@@ -219,7 +221,7 @@ def load_revenue_detail(year, month, revenue_file=None, raw_dir=None):
             continue
 
         processed_sheets += 1
-        metric_key = "发布额合计" if month >= 4 else f"发布额{month}月"
+        metric_key = revenue_publish_metric_for_month(month)
 
         summary_found = False
         for i in range(columns.header_row + 1, len(df)):
@@ -227,13 +229,11 @@ def load_revenue_detail(year, month, revenue_file=None, raw_dir=None):
             if not is_revenue_total_row(row, columns):
                 continue
             values = revenue_values_from_row(row, columns)
-            ratio = revenue_ratio_for_month(values, month)
-            publish = revenue_publish_for_month(values, month)
-            result[(sheet, "all", metric_key)] = publish
-            result[(sheet, "all", "成本1")] = values["cost1"] if month >= 4 else values["cost1"] * ratio
-            result[(sheet, "all", "成本2")] = values["cost2"] if month >= 4 else values["cost2"] * ratio
-            result[(sheet, "all", "成本3")] = values["cost3"] if month >= 4 else values["cost3"] * ratio
-            result[(sheet, "all", "返点")] = values["rebate"] if month >= 4 else values["rebate"] * ratio
+            amounts = revenue_month_amounts(values, month)
+            result[(sheet, "all", metric_key)] = amounts["publish"]
+            for metric in REVENUE_COST_METRICS:
+                result[(sheet, "all", metric)] = amounts[metric]
+            result[(sheet, "all", REVENUE_REBATE_METRIC)] = amounts[REVENUE_REBATE_METRIC]
             print(
                 f"  [发布额] {sheet}: 1月={values['rev_1']:,.0f}, 2月={values['rev_2']:,.0f}, "
                 f"3月={values['rev_3']:,.0f}, 成本分摊={values['cost1'] + values['cost2'] + values['cost3']:,.0f}"
@@ -261,20 +261,11 @@ def load_revenue_detail(year, month, revenue_file=None, raw_dir=None):
 
             biz_type = normalize_revenue_biz_type(sheet, biz_type_raw)
             values = revenue_values_from_row(row, columns)
-            ratio = revenue_ratio_for_month(values, month)
-            publish = revenue_publish_for_month(values, month)
+            amounts = revenue_month_amounts(values, month)
 
-            result[(sheet, biz_type, metric_key)] = result.get((sheet, biz_type, metric_key), 0) + publish
-            if month >= 4:
-                result[(sheet, biz_type, "成本1")] = result.get((sheet, biz_type, "成本1"), 0) + values["cost1"]
-                result[(sheet, biz_type, "成本2")] = result.get((sheet, biz_type, "成本2"), 0) + values["cost2"]
-                result[(sheet, biz_type, "成本3")] = result.get((sheet, biz_type, "成本3"), 0) + values["cost3"]
-                result[(sheet, biz_type, "返点")] = result.get((sheet, biz_type, "返点"), 0) + values["rebate"]
-            else:
-                result[(sheet, biz_type, "成本1")] = result.get((sheet, biz_type, "成本1"), 0) + values["cost1"] * ratio
-                result[(sheet, biz_type, "成本2")] = result.get((sheet, biz_type, "成本2"), 0) + values["cost2"] * ratio
-                result[(sheet, biz_type, "成本3")] = result.get((sheet, biz_type, "成本3"), 0) + values["cost3"] * ratio
-                result[(sheet, biz_type, "返点")] = result.get((sheet, biz_type, "返点"), 0) + values["rebate"] * ratio
+            result[(sheet, biz_type, metric_key)] = result.get((sheet, biz_type, metric_key), 0) + amounts["publish"]
+            for metric in REVENUE_COST_METRICS + (REVENUE_REBATE_METRIC,):
+                result[(sheet, biz_type, metric)] = result.get((sheet, biz_type, metric), 0) + amounts[metric]
 
     if not processed_sheets:
         detail = "；".join(structure_errors[:4]) if structure_errors else "没有找到可识别的发布额业务工作表"
@@ -324,8 +315,7 @@ def load_u8_expense(
     config_path = Path(entity_mapping_file) if entity_mapping_file else DEFAULT_ENTITY_MAPPING_PATH
     if not config_path.exists():
         raise FileNotFoundError(f"部门映射配置不存在: {config_path}")
-    with open(config_path, 'r', encoding='utf-8') as f:
-        config = yaml.safe_load(f)
+    config = load_entity_mapping_config(config_path)
     dept_mapping = config.get('u8_column_to_settlement_col', {})
     sheets_to_load = config.get('u8_sheets_to_load', [])
 

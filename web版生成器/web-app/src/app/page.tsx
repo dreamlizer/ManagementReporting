@@ -9,16 +9,22 @@ import { WorkbenchFrame } from "./_components/workbench-frame";
 import {
   STAGE_ONE_SOURCE_ACCEPT,
   STAGE_TWO_MONTHLY_ACCEPT,
+  isExpectedStageOneFileName,
   isStageOneSourceExcel,
-  isStageTwoMonthlyExcel
+  isStageTwoMonthlyExcel,
+  monthTokenInFileName
 } from "./_lib/file-rules";
 import {
   ALL_MONTHS,
+  CUMULATIVE_MONTH_SELECT_OPTIONS,
+  MONTH_SELECT_OPTIONS,
+  YEAR_SELECT_OPTIONS,
   cumulativeMonthLabel,
   extractMonthFromFileName,
   monthLabel as formatMonthLabel,
   parseMonthNumber
 } from "./_lib/months";
+import { middleEllipsis } from "./_lib/text";
 import { HistoryKind, HistoryRecord } from "./_lib/history-client";
 import {
   QuarterMonth,
@@ -32,7 +38,6 @@ import {
   stashStageTwoDraft
 } from "./_lib/staged-files";
 import { useTransitionRouter } from "./_lib/view-transitions";
-import { isExpectedFileName, monthInFileName } from "./stage-one/utils";
 
 const STAGE_ONE_SLOTS: Array<{ key: StageOneFileKey; title: string; hint: string }> = [
   { key: "revenue", title: "发布额成本明细", hint: "拖拽 Excel 到此处，或点击选择" },
@@ -41,29 +46,14 @@ const STAGE_ONE_SLOTS: Array<{ key: StageOneFileKey; title: string; hint: string
 ];
 
 const QUARTER_MONTHS: QuarterMonth[] = [...ALL_MONTHS];
-const YEAR_OPTIONS = Array.from({ length: 11 }, (_, index) => String(2020 + index)).map((value) => ({
-  value,
-  label: value
-}));
-const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1)).map((value) => ({
-  value,
-  label: `${value}月`
-}));
-const QUARTER_MONTH_OPTIONS = QUARTER_MONTHS.map((value) => ({
-  value: String(value),
-  label: cumulativeMonthLabel(value)
-}));
+const YEAR_OPTIONS = YEAR_SELECT_OPTIONS;
+const MONTH_OPTIONS = MONTH_SELECT_OPTIONS;
+const QUARTER_MONTH_OPTIONS = CUMULATIVE_MONTH_SELECT_OPTIONS;
 const STAGE_TWO_MONTH_COLUMNS: Array<{ label: string; months: QuarterMonth[] }> = [
   { label: "1~4月", months: [1, 2, 3, 4] },
   { label: "5~8月", months: [5, 6, 7, 8] },
   { label: "9~12月", months: [9, 10, 11, 12] }
 ];
-
-function middleEllipsis(text: string, maxLength = 24) {
-  if (!text || text.length <= maxLength) return text;
-  const keep = Math.max(6, Math.floor((maxLength - 3) / 2));
-  return `${text.slice(0, keep)}...${text.slice(text.length - keep)}`;
-}
 
 function monthLabel(month: QuarterMonth) {
   return formatMonthLabel(month);
@@ -84,10 +74,10 @@ function stageOneSlotTitle(key: StageOneFileKey) {
 function stageOneFileIssue(key: StageOneFileKey, file: File | undefined, month: string) {
   if (!file) return "";
   if (!isStageOneSourceExcel(file)) return "只支持 .xls 或 .xlsx 文件。";
-  if (!isExpectedFileName(key, file.name)) {
+  if (!isExpectedStageOneFileName(key, file.name)) {
     return `文件名称疑似不匹配，请上传“${stageOneSlotTitle(key)}”。`;
   }
-  if ((key === "u8" || key === "payroll") && !monthInFileName(file.name, month)) {
+  if ((key === "u8" || key === "payroll") && !monthTokenInFileName(file.name, month)) {
     return `文件月份与当前报表月份不一致：当前选择 ${Number(month)}月。`;
   }
   return "";

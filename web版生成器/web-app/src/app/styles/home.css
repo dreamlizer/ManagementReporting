@@ -1,3 +1,9 @@
+.workbenchHome {
+  min-height: auto;
+  gap: 16px;
+  padding-bottom: 14px;
+}
+
 .homeFrameTitle {
   display: inline-flex;
   align-items: center;
@@ -5,10 +11,14 @@
   min-width: 0;
   max-width: 100%;
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .homeFrameTitle > span {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .homeFrameLogo {
@@ -27,7 +37,7 @@
 
 .homeOpenStageStack {
   display: grid;
-  gap: 26px;
+  gap: 22px;
   position: relative;
   z-index: 1;
   transition:
@@ -39,7 +49,7 @@
 .homeOpenStage {
   display: grid;
   gap: 0;
-  padding: 18px 20px 20px;
+  padding: 14px 20px 18px;
   background:
     radial-gradient(680px 180px at 8% 0%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 62%),
     linear-gradient(180deg, color-mix(in srgb, var(--panel) 97%, white) 0%, color-mix(in srgb, var(--panel) 90%, var(--accent-soft) 10%) 100%);
@@ -74,9 +84,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 12px;
-  min-height: 56px;
-  padding-bottom: 12px;
+  min-height: 46px;
+  padding-bottom: 8px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
 }
 
@@ -84,15 +95,17 @@
   display: flex;
   justify-content: flex-end;
   flex: 0 0 auto;
-  align-self: flex-start;
+  align-self: center;
+  min-width: max-content;
 }
 
 .homeStageFlow {
   display: flex;
   align-items: stretch;
+  flex-wrap: nowrap;
   gap: 20px;
   min-width: 0;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .homeStageContent {

@@ -2,45 +2,35 @@
 """
 数据处理器：把原始财务数据映射、汇总、分摊到决算模板的各行列
 """
-import pandas as pd
 import openpyxl
 import os
 from pathlib import Path
 from openpyxl.utils import column_index_from_string
 from openpyxl.styles import Font
 from rule_constants import (
+    ACCOUNT_TO_ROW,
     NON_OPERATING_SETTLEMENT_COLS,
     PAYROLL_BIZ_DEPT_MAPPING_BY_COL,
-    PAYROLL_KEY_BONUS_CURRENT,
     PAYROLL_FUNC_DEPT_MAPPING_BY_COL,
     PAYROLL_KEY_BASE,
     PAYROLL_KEY_COMMISSION,
-    PAYROLL_KEY_LABOR_PROTECTION,
-    PAYROLL_KEY_LABOR_SERVICE,
     PAYROLL_KEY_LAYOFF,
     PAYROLL_KEY_PROJECT,
-    PAYROLL_KEY_RECRUITMENT,
     PAYROLL_KEY_REWARD,
     PAYROLL_KEY_SERVICE_PAY,
     PAYROLL_KEY_SERVICE_PAY_ALT,
     PAYROLL_KEY_SERVICE_SB,
     PAYROLL_KEY_SERVICE_SB_ALT,
     PAYROLL_KEY_TAX_OTHER,
-    PAYROLL_KEY_TRAINING,
-    PAYROLL_KEY_UNION,
-    PAYROLL_KEY_WELFARE,
     PAYROLL_ROW_LABELS,
     PAYROLL_SB_KEYS,
     PAYROLL_TARGET_COLS,
     PAYROLL_WRITE_ROWS,
-    REVENUE_BIZ_LEVEL_COL_BY_SHEET,
     REVENUE_ROW_MAPPING,
-    REVENUE_SOURCE_SHEETS,
-    canonical_revenue_sheet_name,
-    normalize_revenue_biz_type,
     revenue_metric_map_for_month,
     U8_WRITE_ROWS,
 )
+from u8_rules import load_entity_mapping_config
 
 BASE_DIR   = Path(r"W:/盛拓工作/财务数据自动化")
 TEMPLATE   = BASE_DIR / "模版文件" / "决算模版-部门明细.xlsx"
@@ -1069,110 +1059,6 @@ def build_check_sheet(
     apply_numeric_font_range(ws, (3, 4, 5), total_row, total_row, bold=True, color="FFFFFF", underline="doubleAccounting")
     apply_numeric_font_range(ws, (3, 4, 5), payroll_start_row, payroll_cur - 1)
 # ============================================================
-# 决算科目名 → 决算模板行号
-# ============================================================
-ACCOUNT_TO_ROW = {
-    "工资":         27,
-    "年度奖金":     29,
-    "提成":         26,
-    "奖惩基金":     31,   # Row31（原30，模板插行后调整）
-    "社保":         29,
-    "裁撤成本":     28,
-    "职工福利费":   33,
-    "劳务费":       16,
-    "推广费":       15,
-    "交际费":       17,
-    "会议费":       45,
-    "差旅费":       39,
-    "交通费":       43,
-    "车辆费用":     44,
-    "通讯费":       42,
-    "房租及杂费":   46,
-    "办公费用":     47,
-    "资产维修费":   48,
-    "累计折旧":     50,
-    "无形资产摊销": 51,
-    "IDC费用":     52,
-    "培训费":       36,
-    "活动费":       18,
-    "专业服务费":   49,
-    "其他":         54,
-    "坏账准备":     53,
-    "税金及附加":   14,
-    "折旧摊销":     58,
-    "财务费用":     59,
-    "其他税金":     60,
-    "所得税":       60,
-    "营业外":       61,
-    "专项活动费":   37,
-}
-
-# ============================================================
-# 发布额成本数据提取（按月）
-# ============================================================
-def extract_monthly_revenue(revenue_raw, year, month):
-    """
-    从发布额成本明细中提取指定月份的数据
-    返回: {(sheet, biz_type, metric_key): amount}
-    metric_key: "发布额合计", "成本1", "成本2", "成本3", "返点"
-    """
-    fname_candidates = list(Path(r"W:/盛拓工作/财务数据自动化/原始数据").glob("*发布额*.xls*"))
-    if not fname_candidates:
-        return {}
-    fname = fname_candidates[0]
-
-    xls = pd.ExcelFile(str(fname))
-    result = {}
-
-    revenue_col_idx = {1: 12, 2: 13, 3: 14}.get(month, 15)
-    publish_metric = revenue_metric_map_for_month(month)[6]
-
-    for raw_sheet_name in xls.sheet_names:
-        sheet_name = canonical_revenue_sheet_name(raw_sheet_name)
-        if sheet_name not in REVENUE_SOURCE_SHEETS:
-            continue
-
-        df = pd.read_excel(xls, sheet_name=raw_sheet_name, header=None)
-        biz_col = REVENUE_BIZ_LEVEL_COL_BY_SHEET.get(sheet_name, 1)
-
-        # 合同明细区域：从Row1开始，到"合计"/"级别1"行之前
-        in_detail = False
-        for i in range(len(df)):
-            row = df.iloc[i]
-            v0 = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ""
-            v1 = str(row.iloc[biz_col]) if biz_col < len(row) and pd.notna(row.iloc[biz_col]) else ""
-
-            if v0 == '合同号':
-                in_detail = True
-                continue
-            if v0 in ['合计', '小计', '级别1', '行标签'] and in_detail:
-                break
-            if not in_detail or v1 in ['nan', '级别1', '']:
-                continue
-            if not v0 or v0 == 'nan':
-                continue
-
-            biz_type = normalize_revenue_biz_type(sheet_name, v1)
-            if not biz_type:
-                continue
-
-            # 提取各指标
-            metrics = {
-                publish_metric: revenue_col_idx,
-                "成本1":      16,
-                "成本2":      17,
-                "成本3":      18,
-                "返点":       19,
-            }
-            for metric_name, col_idx in metrics.items():
-                if col_idx < len(row) and pd.notna(row.iloc[col_idx]):
-                    key = (sheet_name, biz_type, metric_name)
-                    result[key] = result.get(key, 0) + row.iloc[col_idx]
-
-    return result
-
-
-# ============================================================
 # U8费用按决算科目汇总（仅U8数据，不含法人表）
 # ============================================================
 def aggregate_u8_expense(u8_raw, payroll_raw_unused):
@@ -1182,54 +1068,6 @@ def aggregate_u8_expense(u8_raw, payroll_raw_unused):
     u8_raw: {决算科目名: 总金额}  # 来自data_loader，已跨法人汇总
     """
     return dict(u8_raw)  # 直接返回U8汇总数据（业务费用）
-
-
-# ============================================================
-# 从法人表提取工资福利类费用
-# ============================================================
-def extract_payroll_expenses(payroll_raw):
-    """
-    从法人表薪资数据提取工资福利类科目（Row 25-34）
-    payroll_raw: {部门名: {指标: 金额}}
-    返回: {决算科目名: 总金额}
-    """
-    result = {
-        "提成": 0,        # Row 25
-        "工资": 0,        # Row 26
-        "社保": 0,        # Row 27
-        "培训费": 0,      # Row 28
-        "工会费": 0,      # Row 29
-        "奖金": 0,        # Row 30
-        "福利费": 0,      # Row 31
-        "劳动保护费": 0,  # Row 32
-        "劳务费": 0,      # Row 33
-        "招聘费": 0,      # Row 34
-    }
-    
-    for dept, data in payroll_raw.items():
-        # 工资 = 基本工资 + 绩效奖金 + 项目奖金
-        result["工资"] += (data.get(PAYROLL_KEY_BASE, 0) or 0)
-        result["工资"] += (data.get(PAYROLL_KEY_REWARD, 0) or 0)
-        result["工资"] += (data.get(PAYROLL_KEY_PROJECT, 0) or 0)
-        
-        # 社保 = 养老 + 失业 + 工伤 + 医疗 + 住房公积金 + 管理服务费
-        result["社保"] += sum((data.get(key, 0) or 0) for key in PAYROLL_SB_KEYS)
-        
-        # 提成
-        result["提成"] += (data.get(PAYROLL_KEY_COMMISSION, 0) or 0)
-        
-        # 奖金（应发工资）
-        result["奖金"] += (data.get(PAYROLL_KEY_BONUS_CURRENT, 0) or 0)
-        
-        # 福利费、培训费等（如果有）
-        result["福利费"] += (data.get(PAYROLL_KEY_WELFARE, 0) or 0)
-        result["培训费"] += (data.get(PAYROLL_KEY_TRAINING, 0) or 0)
-        result["工会费"] += (data.get(PAYROLL_KEY_UNION, 0) or 0)
-        result["劳动保护费"] += (data.get(PAYROLL_KEY_LABOR_PROTECTION, 0) or 0)
-        result["劳务费"] += (data.get(PAYROLL_KEY_LABOR_SERVICE, 0) or 0)
-        result["招聘费"] += (data.get(PAYROLL_KEY_RECRUITMENT, 0) or 0)
-    
-    return result
 
 
 # ============================================================
@@ -1252,9 +1090,6 @@ def fill_template(
                      metric: 发布额1月, 发布额2月, 成本1, 成本2, 成本3, 返点
     u8_dept_data: {u8部门名: {决算科目: 金额}}  # 按部门汇总的U8费用
     """
-    import yaml
-    from openpyxl.utils import get_column_letter
-    
     # 数据验证
     if not monthly_revenue:
         print("[警告] 发布额数据为空，请检查原始数据文件")
@@ -1266,21 +1101,11 @@ def fill_template(
     wb = openpyxl.load_workbook(str(template_path))
     ws = wb['部门明细']
     
-    # 定义需要小计的列范围（按业务板块）
-    # 每个板块的列：开始列, 结束列, 小计列
-    SUBTOTAL_RANGES = {
-        'IT168': {'start': 'I', 'end': 'K', 'subtotal': 'L'},
-        '泡泡网': {'start': 'E', 'end': 'G', 'subtotal': 'H'},
-        'UX': {'start': 'T', 'end': 'U', 'subtotal': 'V'},
-        'ITPUB': {'start': 'Z', 'end': 'AB', 'subtotal': 'AC'},
-    }
-    
     # 读取部门映射配置
     config_path = Path(entity_mapping_path) if entity_mapping_path else (Path(__file__).parent.parent / "config" / "entity_mapping.yaml")
     if not config_path.exists():
         raise FileNotFoundError(f"部门映射配置不存在: {config_path}")
-    with open(config_path, 'r', encoding='utf-8') as f:
-        config = yaml.safe_load(f)
+    config = load_entity_mapping_config(config_path)
     dept_mapping = config.get('u8_column_to_settlement_col', {})
     revenue_mid_meta = build_revenue_intermediate_sheet(
         wb=wb,

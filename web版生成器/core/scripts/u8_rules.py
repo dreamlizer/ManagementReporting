@@ -9,7 +9,10 @@ changing the surrounding processing flow.
 from __future__ import annotations
 
 import re
-from typing import Dict
+from pathlib import Path
+from typing import Any, Dict
+
+import yaml
 
 
 def parse_u8_dept_code(value: object) -> str:
@@ -49,3 +52,13 @@ def dedupe_parent_child_dept_columns(dept_columns: Dict[int, str]) -> Dict[int, 
             continue
         result[col_idx] = dept_name
     return result
+
+
+def load_entity_mapping_config(entity_mapping_file: str | Path) -> Dict[str, Any]:
+    """
+    Load the U8 department-to-settlement-column config through the project's
+    shared YAML fallback, so API wrappers and loaders use the same behavior.
+    """
+    path = Path(entity_mapping_file)
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}

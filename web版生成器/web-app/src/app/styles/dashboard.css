@@ -6,11 +6,17 @@
   display: flex;
   align-items: baseline;
   gap: 22px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .dashboardFrameTitle > span {
   color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dashboardFrameTitle em {
@@ -960,7 +966,7 @@
   border-top-color: color-mix(in srgb, var(--brand) 42%, var(--line));
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 0px) {
   .dashBrief,
   .dashboardGrid,
   .dashboardGridTight,
@@ -978,7 +984,7 @@
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 0px) {
   .dashMetricGrid {
     grid-template-columns: 1fr;
   }

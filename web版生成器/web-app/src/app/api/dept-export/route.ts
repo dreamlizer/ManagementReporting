@@ -19,7 +19,7 @@ import {
   jsonError,
   parseYearMonth
 } from "../_shared/http";
-import { arrayOrEmpty, parseGeneratedSummary } from "../_shared/summary";
+import { describeMissingRequiredFiles, readStageOneGeneratedSummary, simplifyPythonMessage } from "../_shared/summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,81 +32,6 @@ const FILE_TEMPLATE_CANDIDATES = [
   "\u51b3\u7b97\u6a21\u7248-\u90e8\u95e8\u660e\u7ec6.xlsx"
 ];
 const FILE_ACCOUNT = "\u79d1\u76ee\u5bf9\u5e94.xlsx";
-
-type ValidationRow = {
-  metric: string;
-  source: string;
-  target: string;
-  diff: string;
-  status: "pass" | "warn" | "pending";
-};
-
-type ValidationSummary = {
-  generatedFile: string;
-  generatedAt: string;
-  rows: ValidationRow[];
-  notes: string[];
-  revenuePanels?: Array<{
-    name: string;
-    sourcePublish: number;
-    sourceCost: number;
-    targetPublish: number;
-    targetCost: number;
-  }>;
-  revenueTotalCheck?: {
-    sourcePublish: number;
-    sourceCost: number;
-    targetPublish: number;
-    targetCost: number;
-    diffPublish: number;
-    diffCost: number;
-    status: "pass" | "warn" | "pending";
-  };
-  u8ControlCheck?: {
-    sourceControlTotal: number;
-    sourceMappedTotal: number;
-    sourceMappedFinanceTotal: number;
-    targetWrittenTotal: number;
-    diffControlVsMapped: number;
-    diffMappedVsTarget: number;
-    diffControlVsTarget: number;
-    status: "pass" | "warn" | "pending";
-    sheetRows: Array<{
-      sheet: string;
-      controlTotal: number;
-      mappedTotal: number;
-      diff: number;
-      status: "pass" | "warn" | "pending";
-    }>;
-  };
-};
-
-function normalizeSummaryPayload(payload: Partial<ValidationSummary> | null, fileName: string): ValidationSummary {
-  return {
-    generatedFile: typeof payload?.generatedFile === "string" && payload.generatedFile ? payload.generatedFile : fileName,
-    generatedAt: typeof payload?.generatedAt === "string" && payload.generatedAt ? payload.generatedAt : new Date().toISOString(),
-    notes: Array.isArray(payload?.notes) ? payload.notes : [],
-    rows: arrayOrEmpty<ValidationRow>(payload?.rows),
-    revenuePanels: arrayOrEmpty<NonNullable<ValidationSummary["revenuePanels"]>[number]>(payload?.revenuePanels),
-    revenueTotalCheck: payload?.revenueTotalCheck,
-    u8ControlCheck: payload?.u8ControlCheck
-  };
-}
-
-function parseSummaryFromStdout(stdout: string, fileName: string): ValidationSummary {
-  return parseGeneratedSummary<Partial<ValidationSummary>, ValidationSummary>(stdout, fileName, (payload) =>
-    normalizeSummaryPayload(payload, fileName)
-  );
-}
-
-async function readGeneratedSummary(summaryPath: string, stdout: string, fileName: string): Promise<ValidationSummary> {
-  try {
-    const raw = await fs.readFile(summaryPath, "utf8");
-    return normalizeSummaryPayload(JSON.parse(raw) as Partial<ValidationSummary>, fileName);
-  } catch {
-    return parseSummaryFromStdout(stdout, fileName);
-  }
-}
 
 async function findRawRevenue(rawDir: string): Promise<string> {
   const entries = await fs.readdir(rawDir, { withFileTypes: true });
@@ -201,7 +126,7 @@ export async function POST(req: Request) {
     const missing = await missingRequiredPaths(requiredPaths);
     if (missing.length) {
       if (missing.includes("entity mapping")) return jsonError(ENTITY_MAPPING_MISSING_ERROR);
-      return jsonError(`Missing required files: ${missing.join(", ")}`);
+      return jsonError(describeMissingRequiredFiles(missing));
     }
 
     const scriptArgs = [
@@ -232,11 +157,11 @@ export async function POST(req: Request) {
 
     const output = await fs.readFile(outputPath);
     const fileName = outputFileName;
-    const summary = await readGeneratedSummary(summaryPath, stdout, fileName);
+    const summary = await readStageOneGeneratedSummary(summaryPath, stdout, fileName);
     return createWorkbookResponse(output, fileName, createEncodedJsonHeaders("X-Validation-Summary", summary));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return jsonError(`Export failed: ${message}`);
+    return jsonError(simplifyPythonMessage(message));
   } finally {
     await cleanupTempDir(tmpDir);
   }

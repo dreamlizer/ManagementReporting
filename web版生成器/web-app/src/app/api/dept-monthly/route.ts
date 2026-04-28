@@ -14,78 +14,11 @@ import {
 } from "../_shared/execution";
 import { cleanupTempDir, createEncodedJsonHeaders, createTempWorkDir, createWorkbookResponse, jsonError, parseYearMonth } from "../_shared/http";
 import { saveStageOneHistory } from "../_shared/history-store";
-import { arrayOrEmpty, parseSummaryPayload, simplifyPythonMessage } from "../_shared/summary";
+import { describeMissingRequiredFiles, readStageOneGeneratedSummary, simplifyPythonMessage } from "../_shared/summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
-
-type ValidationRow = {
-  metric: string;
-  source: string;
-  target: string;
-  diff: string;
-  status: "pass" | "warn" | "pending";
-};
-
-type ValidationSummary = {
-  generatedFile: string;
-  generatedAt: string;
-  rows: ValidationRow[];
-  notes: string[];
-  revenuePanels?: Array<{
-    name: string;
-    sourcePublish: number;
-    sourceCost: number;
-    targetPublish: number;
-    targetCost: number;
-  }>;
-  revenueTotalCheck?: {
-    sourcePublish: number;
-    sourceCost: number;
-    targetPublish: number;
-    targetCost: number;
-    diffPublish: number;
-    diffCost: number;
-    status: "pass" | "warn" | "pending";
-  };
-  u8ControlCheck?: {
-    sourceControlTotal: number;
-    sourceMappedTotal: number;
-    sourceMappedFinanceTotal: number;
-    operatingPickTotal: number;
-    operatingNonPickTotal: number;
-    nonOperatingPickTotal: number;
-    nonOperatingNonPickTotal: number;
-    bucketTotal: number;
-    targetOperatingPickTotal: number;
-    targetOperatingNonPickTotal: number;
-    targetNonOperatingPickTotal: number;
-    targetNonOperatingNonPickTotal: number;
-    targetBucketTotal: number;
-    targetWrittenTotal: number;
-    diffOperatingPick: number;
-    diffOperatingNonPick: number;
-    diffNonOperatingPick: number;
-    diffNonOperatingNonPick: number;
-    diffBucketTotal: number;
-    diffControlVsMapped: number;
-    diffMappedVsTarget: number;
-    diffControlVsTarget: number;
-    status: "pass" | "warn" | "pending";
-    sheetRows: Array<{
-      sheet: string;
-      controlTotal: number;
-      operatingPick: number;
-      operatingNonPick: number;
-      nonOperatingPick: number;
-      nonOperatingNonPick: number;
-      totalCheck: number;
-      diff: number;
-      status: "pass" | "warn" | "pending";
-    }>;
-  };
-};
 
 const DIR_TEMPLATES = "templates";
 const FILE_TEMPLATE_CANDIDATES = [
@@ -93,33 +26,6 @@ const FILE_TEMPLATE_CANDIDATES = [
   "\u51b3\u7b97\u6a21\u7248-\u90e8\u95e8\u660e\u7ec6.xlsx"
 ];
 const FILE_ACCOUNT = "\u79d1\u76ee\u5bf9\u5e94.xlsx";
-
-function normalizeSummaryPayload(payload: Partial<ValidationSummary> | null, fileName: string): ValidationSummary {
-  return {
-    generatedFile: typeof payload?.generatedFile === "string" && payload.generatedFile ? payload.generatedFile : fileName,
-    generatedAt: typeof payload?.generatedAt === "string" && payload.generatedAt ? payload.generatedAt : new Date().toISOString(),
-    notes: Array.isArray(payload?.notes) ? payload.notes : [],
-    rows: arrayOrEmpty<ValidationRow>(payload?.rows),
-    revenuePanels: arrayOrEmpty<NonNullable<ValidationSummary["revenuePanels"]>[number]>(payload?.revenuePanels),
-    revenueTotalCheck: payload?.revenueTotalCheck,
-    u8ControlCheck: payload?.u8ControlCheck
-  };
-}
-
-async function readGeneratedSummary(summaryPath: string, stdout: string, fileName: string): Promise<ValidationSummary> {
-  try {
-    const raw = await fs.readFile(summaryPath, "utf8");
-    return normalizeSummaryPayload(JSON.parse(raw) as Partial<ValidationSummary>, fileName);
-  } catch {
-    const stdoutPayload = parseSummaryPayload<Partial<ValidationSummary>>(stdout);
-    if (stdoutPayload) {
-      return normalizeSummaryPayload(stdoutPayload, fileName);
-    }
-
-    return normalizeSummaryPayload(null, fileName);
-  }
-}
-
 
 export async function POST(req: Request) {
   const tmpDir = await createTempWorkDir("dept-monthly");
@@ -135,7 +41,7 @@ export async function POST(req: Request) {
     const payroll = formData.get("payroll");
 
     if (!isUploadedFile(revenue) || !isUploadedFile(u8) || !isUploadedFile(payroll)) {
-      return jsonError("Please upload all 3 required files.", 400);
+      return jsonError("请先放入第一阶段需要的 3 个文件：发布额成本明细、U8 运营费用、法人表。", 400);
     }
 
     const revenuePath = path.join(tmpDir, normalizeFileName(revenue.name || "revenue.xlsx"));
@@ -165,7 +71,7 @@ export async function POST(req: Request) {
     const missing = await missingRequiredPaths(requiredPaths);
     if (missing.length) {
       if (missing.includes("entity mapping")) return jsonError(ENTITY_MAPPING_MISSING_ERROR);
-      return jsonError(`Missing required files: ${missing.join(", ")}`);
+      return jsonError(describeMissingRequiredFiles(missing));
     }
 
     const scriptArgs = [
@@ -196,13 +102,13 @@ export async function POST(req: Request) {
 
     const output = await fs.readFile(outputPath);
     const fileName = outputFileName;
-    const summary = await readGeneratedSummary(summaryPath, stdout, fileName);
+    const summary = await readStageOneGeneratedSummary(summaryPath, stdout, fileName);
     const history = await saveStageOneHistory({
       year,
       month,
       files: [
         { key: "revenue", label: "发布额成本明细", originalName: revenue.name, path: revenuePath },
-        { key: "u8", label: "U8运营费用", originalName: u8.name, path: u8Path },
+        { key: "u8", label: "U8 运营费用", originalName: u8.name, path: u8Path },
         { key: "payroll", label: "法人表", originalName: payroll.name, path: payrollPath }
       ],
       output: { key: "monthlyResult", label: "部门决算结果", originalName: outputFileName, path: outputPath }
@@ -224,14 +130,11 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (message.includes("No module named 'yaml'") || message.includes('No module named "yaml"')) {
-      return jsonError(
-        "当前三文件完整生成依赖 Python 包 PyYAML，但本机当前解释器缺少该依赖。你可以先只上传“发布额成本明细”做单文件收入预校；完整生成请切换到已安装 PyYAML 的 Python（或设置 PYTHON_BIN 指向该解释器）。"
-      );
-    }
-    return jsonError(`Generation failed: ${simplifyPythonMessage(message, {
-      badWorkbookMessage: "上传的文件不是有效的 Excel 工作簿。请确认拖入的是已保存完成的正式 Excel 文件，而不是空文件、临时文件或错误格式文件。"
-    })}`);
+    return jsonError(
+      simplifyPythonMessage(message, {
+        badWorkbookMessage: "上传的文件不是有效的 Excel 工作簿。请确认拖入的是已保存完成的正式 Excel 文件，不是空文件、临时文件或错误格式文件。"
+      })
+    );
   } finally {
     await cleanupTempDir(tmpDir);
   }

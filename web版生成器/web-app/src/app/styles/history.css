@@ -5,7 +5,8 @@
 
 .historyModal {
   width: min(960px, calc(100vw - 42px));
-  max-height: min(82vh, 760px);
+  height: min(82vh, 760px);
+  max-height: calc(100vh - 36px);
   border: 1px solid color-mix(in srgb, var(--line) 88%, white);
   border-radius: 24px;
   background:
@@ -45,6 +46,39 @@
   padding: 18px 20px 22px;
   overflow-y: auto;
   scrollbar-gutter: stable;
+  display: flex;
+  flex-direction: column;
+}
+
+.historyScopeTabs {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 78%, var(--accent-soft) 22%);
+}
+
+.historyScopeTabs button {
+  border: 0;
+  border-radius: 10px;
+  min-height: 34px;
+  padding: 0 16px;
+  color: color-mix(in srgb, var(--sub) 90%, var(--ink) 10%);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.historyScopeTabs button.active {
+  color: var(--on-brand);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 82%, var(--brand-2) 18%) 0%, var(--brand-2) 100%);
+  box-shadow: 0 10px 18px color-mix(in srgb, var(--brand) 16%, transparent);
 }
 
 .historyRecordList {
@@ -161,11 +195,14 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-  width: 112px;
+  width: 118px;
 }
 
 .historyLoadBtn,
 .historyDeleteBtn,
+.historyArchiveBtn,
+.historyRestoreBtn,
+.historyDangerBtn,
 .homeHistoryBtn,
 .runHistoryBtn {
   border: 0;
@@ -186,6 +223,8 @@
 }
 
 .historyDeleteBtn,
+.historyArchiveBtn,
+.historyRestoreBtn,
 .homeHistoryBtn,
 .runHistoryBtn {
   color: color-mix(in srgb, var(--brand) 78%, var(--ink) 22%);
@@ -193,12 +232,18 @@
   border: 1px solid color-mix(in srgb, var(--line) 86%, white);
 }
 
-.historyDeleteBtn {
+.historyDeleteBtn,
+.historyDangerBtn {
   color: color-mix(in srgb, var(--err) 84%, var(--ink) 16%);
+  background: color-mix(in srgb, var(--panel) 84%, var(--soft-warn) 16%);
+  border: 1px solid color-mix(in srgb, var(--soft-warn) 84%, var(--line) 16%);
 }
 
 .historyLoadBtn:hover,
 .historyDeleteBtn:hover,
+.historyArchiveBtn:hover,
+.historyRestoreBtn:hover,
+.historyDangerBtn:hover,
 .homeHistoryBtn:hover,
 .runHistoryBtn:hover {
   transform: translateY(-1px);
@@ -207,6 +252,9 @@
 
 .historyLoadBtn:disabled,
 .historyDeleteBtn:disabled,
+.historyArchiveBtn:disabled,
+.historyRestoreBtn:disabled,
+.historyDangerBtn:disabled,
 .homeHistoryBtn:disabled,
 .runHistoryBtn:disabled {
   opacity: 0.58;
@@ -228,7 +276,13 @@
   padding: 20px;
 }
 
+.historyEmpty {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .historyError {
+  flex: 0 0 auto;
   min-height: auto;
   margin-bottom: 12px;
   color: color-mix(in srgb, var(--err) 82%, var(--ink) 18%);
@@ -296,6 +350,20 @@
   color: color-mix(in srgb, var(--brand) 54%, white);
 }
 
+.appShell.theme-night .historyScopeTabs {
+  border-color: color-mix(in srgb, var(--line) 72%, var(--line-strong) 28%);
+  background: color-mix(in srgb, var(--panel) 80%, var(--bg1) 20%);
+}
+
+.appShell.theme-night .historyScopeTabs button {
+  color: color-mix(in srgb, var(--sub) 86%, var(--ink) 14%);
+}
+
+.appShell.theme-night .historyScopeTabs button.active {
+  color: var(--on-brand);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 62%, var(--brand-2) 38%) 0%, var(--brand-2) 100%);
+}
+
 .appShell.theme-night .historyRecordList {
   gap: 14px;
 }
@@ -330,7 +398,10 @@
 }
 
 .appShell.theme-night .historyLoadBtn,
-.appShell.theme-night .historyDeleteBtn {
+.appShell.theme-night .historyDeleteBtn,
+.appShell.theme-night .historyArchiveBtn,
+.appShell.theme-night .historyRestoreBtn,
+.appShell.theme-night .historyDangerBtn {
   min-height: 38px;
   border-radius: 13px;
 }
@@ -342,14 +413,18 @@
 }
 
 .appShell.theme-night .historyDeleteBtn,
+.appShell.theme-night .historyArchiveBtn,
+.appShell.theme-night .historyRestoreBtn,
 .appShell.theme-night .homeHistoryBtn,
 .appShell.theme-night .runHistoryBtn {
   border-color: color-mix(in srgb, var(--line) 72%, var(--line-strong) 28%);
   background: color-mix(in srgb, var(--panel) 80%, var(--bg1) 20%);
 }
 
-.appShell.theme-night .historyDeleteBtn {
+.appShell.theme-night .historyDeleteBtn,
+.appShell.theme-night .historyDangerBtn {
   color: color-mix(in srgb, var(--err) 74%, white);
+  border-color: color-mix(in srgb, var(--err) 38%, var(--line) 62%);
 }
 
 .appShell.theme-night .historyEmpty,

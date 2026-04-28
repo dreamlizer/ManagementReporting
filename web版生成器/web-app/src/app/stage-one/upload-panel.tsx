@@ -2,8 +2,8 @@
 
 import { DragEvent, MutableRefObject } from "react";
 import { STAGE_ONE_SOURCE_ACCEPT } from "../_lib/file-rules";
+import { middleEllipsis } from "../_lib/text";
 import { FileKey, ResultState, StageOneFileSlot, StageOneText } from "./types";
-import { middleEllipsis } from "./utils";
 
 type Props = {
   text: StageOneText;

@@ -7,84 +7,32 @@ from pathlib import Path
 from typing import Dict, Iterable, List
 
 import openpyxl
-import pandas as pd
 from openpyxl.utils import column_index_from_string
-try:
-    import yaml  # type: ignore
-except ModuleNotFoundError:  # pragma: no cover
-    yaml = None
 
 from data_loader import (
-    list_excel_sheets_via_ado,
     load_legal_entity_payroll,
     load_revenue_detail,
     load_u8_expense,
-    read_excel_sheet_via_ado,
 )
 from monthly_generator import run_monthly_settlement
-from settlement_processor import ACCOUNT_TO_ROW, payroll_totals_by_metric
+from settlement_processor import payroll_totals_by_metric
 from rule_constants import (
+    ACCOUNT_TO_ROW,
     NON_OPERATING_SETTLEMENT_COLS,
     PAYROLL_TARGET_COLS,
     REVENUE_BUSINESS_GROUPS,
     REVENUE_ROW_MAPPING,
-    REVENUE_SOURCE_SHEETS,
-    canonical_revenue_sheet_name,
-    revenue_publish_metric_for_month,
+    U8_WRITE_ROWS,
     U8_VALID_ROWS,
 )
 from revenue_structure import (
-    RevenueStructureError,
-    detect_revenue_columns,
-    is_revenue_total_row,
-    revenue_publish_for_month,
-    revenue_values_from_row,
+    revenue_group_source_panels,
 )
 from u8_rules import (
     dedupe_parent_child_dept_columns as shared_dedupe_parent_child_dept_columns,
+    load_entity_mapping_config,
     parse_u8_dept_code as shared_parse_u8_dept_code,
 )
-
-
-def load_entity_mapping_config(entity_mapping_file: str) -> Dict[str, object]:
-    if yaml is not None:
-        with open(entity_mapping_file, "r", encoding="utf-8") as f:
-            return yaml.safe_load(f) or {}
-
-    # Fallback parser for this project YAML structure when PyYAML is unavailable.
-    config: Dict[str, object] = {}
-    mapping: Dict[str, str] = {}
-    in_mapping = False
-    with open(entity_mapping_file, "r", encoding="utf-8") as f:
-        for raw_line in f:
-            line = raw_line.rstrip("\r\n")
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
-                continue
-            if not line.startswith(" "):
-                in_mapping = False
-                if stripped.startswith("u8_sheets_to_load:"):
-                    config["u8_sheets_to_load"] = []
-                    continue
-                if stripped == "u8_column_to_settlement_col:":
-                    in_mapping = True
-                    config["u8_column_to_settlement_col"] = mapping
-                    continue
-                continue
-            if in_mapping and line.startswith("  "):
-                item = stripped
-                if item.startswith("#"):
-                    continue
-                if ":" not in item:
-                    continue
-                key, value = item.split(":", 1)
-                key = key.strip()
-                value = value.strip().strip('"').strip("'").upper()
-                if key and value:
-                    mapping[key] = value
-    if "u8_column_to_settlement_col" not in config:
-        config["u8_column_to_settlement_col"] = mapping
-    return config
 
 
 def parse_args() -> argparse.Namespace:
@@ -113,10 +61,6 @@ def assert_file_exists(path: str, label: str) -> None:
 
 def safe_num(value: object) -> float:
     return float(value) if isinstance(value, (int, float)) else 0.0
-
-
-def month_revenue_metric(month: int) -> str:
-    return revenue_publish_metric_for_month(month)
 
 
 def sum_row_columns(ws: openpyxl.worksheet.worksheet.Worksheet, row: int, cols: Iterable[str]) -> float:
@@ -445,58 +389,11 @@ def u8_control_vs_mapped_totals(
 
 def revenue_source_totals(year: int, month: int, revenue_file: str) -> Dict[str, float]:
     revenue_raw = load_revenue_detail(year=year, month=month, revenue_file=revenue_file)
-    metric = month_revenue_metric(month)
-    publish = 0.0
-    cost1 = 0.0
-    cost2 = 0.0
-    cost3 = 0.0
-    for row_num, col_mapping in REVENUE_ROW_MAPPING.items():
-        for _, (sheet, biz) in col_mapping.items():
-            if row_num == 6:
-                publish += safe_num(revenue_raw.get((sheet, biz, metric), 0))
-            elif row_num == 10:
-                cost1 += safe_num(revenue_raw.get((sheet, biz, "\u6210\u672c1"), 0))
-            elif row_num == 11:
-                cost2 += safe_num(revenue_raw.get((sheet, biz, "\u6210\u672c2"), 0))
-            elif row_num == 12:
-                cost3 += safe_num(revenue_raw.get((sheet, biz, "\u6210\u672c3"), 0))
+    panels = revenue_group_source_panels(revenue_raw, month)
     return {
-        "发布额": publish,
-        "合同成本合计": cost1 + cost2 + cost3,
+        "发布额": sum(float(item["sourcePublish"]) for item in panels),
+        "合同成本合计": sum(float(item["sourceCost"]) for item in panels),
     }
-
-def revenue_bottom_publish_total(month: int, revenue_file: str) -> float:
-    revenue_path = Path(revenue_file)
-    if revenue_path.suffix.lower() == ".xls":
-        sheet_items = [(sheet_name, read_excel_sheet_via_ado(revenue_path, sheet_name)) for sheet_name in list_excel_sheets_via_ado(revenue_path)]
-    else:
-        xls = pd.ExcelFile(str(revenue_path))
-        sheet_items = [(sheet_name, pd.read_excel(xls, sheet_name=sheet_name, header=None)) for sheet_name in xls.sheet_names]
-
-    total = 0.0
-    processed_sheets = 0
-    for sheet_name, df in sheet_items:
-        if canonical_revenue_sheet_name(sheet_name) not in REVENUE_SOURCE_SHEETS:
-            continue
-        try:
-            columns = detect_revenue_columns(df, canonical_revenue_sheet_name(sheet_name))
-        except RevenueStructureError:
-            continue
-        processed_sheets += 1
-        for row_idx in range(columns.header_row + 1, len(df)):
-            row = df.iloc[row_idx]
-            if not is_revenue_total_row(row, columns):
-                continue
-            values = revenue_values_from_row(row, columns)
-            month_value = revenue_publish_for_month(values, month)
-            if values["rev_total"] == 0 and month_value == 0:
-                continue
-            total += month_value
-            break
-
-    if not processed_sheets:
-        raise RuntimeError("发布额成本明细无法读取：没有找到可识别的业务工作表或关键表头。")
-    return total
 
 
 
@@ -508,9 +405,8 @@ def output_totals(output_path: str, settlement_cols: List[str]) -> Dict[str, flo
         publish = sum_row_columns(ws, 6, revenue_cols)
         cost_total = sum_row_columns(ws, 10, revenue_cols) + sum_row_columns(ws, 11, revenue_cols) + sum_row_columns(ws, 12, revenue_cols)
 
-        u8_rows = list(range(15, 19)) + [33] + list(range(36, 55)) + [58, 59]
         operating_settlement_cols = [col for col in settlement_cols if col not in NON_OPERATING_SETTLEMENT_COLS]
-        u8_total = sum(sum_row_columns(ws, row, operating_settlement_cols) for row in u8_rows)
+        u8_total = sum(sum_row_columns(ws, row, operating_settlement_cols) for row in U8_WRITE_ROWS)
         finance_fee = sum_row_columns(ws, 59, operating_settlement_cols)
 
         commission = sum_row_columns(ws, 26, PAYROLL_TARGET_COLS)
@@ -541,20 +437,17 @@ def revenue_business_breakdown(
     output_path: str,
 ) -> List[Dict[str, float | str]]:
     revenue_raw = load_revenue_detail(year=year, month=month, revenue_file=revenue_file)
-    metric = month_revenue_metric(month)
+    source_panels = revenue_group_source_panels(revenue_raw, month)
+    source_by_name = {str(item["name"]): item for item in source_panels}
 
     wb = openpyxl.load_workbook(output_path, data_only=True)
     try:
         ws = wb["部门明细"]
         result: List[Dict[str, float | str]] = []
         for spec in REVENUE_BUSINESS_GROUPS:
-            source_publish = 0.0
-            source_cost = 0.0
-            for sheet, biz in spec["pairs"]:
-                source_publish += safe_num(revenue_raw.get((sheet, biz, metric), 0))
-                source_cost += safe_num(revenue_raw.get((sheet, biz, "成本1"), 0))
-                source_cost += safe_num(revenue_raw.get((sheet, biz, "成本2"), 0))
-                source_cost += safe_num(revenue_raw.get((sheet, biz, "成本3"), 0))
+            source = source_by_name.get(str(spec["name"]), {})
+            source_publish = float(source.get("sourcePublish", 0.0))
+            source_cost = float(source.get("sourceCost", 0.0))
 
             target_publish = sum_row_columns(ws, 6, spec["cols"])
             target_cost = (

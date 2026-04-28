@@ -17,12 +17,16 @@ import {
 import { HistoryRecord } from "../_lib/history-client";
 import {
   ALL_MONTHS,
+  CUMULATIVE_MONTH_SELECT_OPTIONS,
+  YEAR_SELECT_OPTIONS,
+  YEAR_VALUES,
   cumulativeMonthLabel,
   extractMonthFromFileName,
   monthBadge,
   monthSlotKey,
   monthTitle
 } from "../_lib/months";
+import { middleEllipsis } from "../_lib/text";
 import {
   consumeStageTwoDraft,
   peekStageTwoDraft,
@@ -51,7 +55,6 @@ import {
   hasAnyUploadedFile,
   isExcel,
   keepFilesWithinRange,
-  middleEllipsis,
   monthLabel,
   numberClass,
   parseQuarterMonth,
@@ -60,13 +63,9 @@ import {
   statusMark
 } from "./utils";
 
-const YEAR_OPTIONS = Array.from({ length: 11 }, (_, index) => String(2020 + index));
-const YEAR_SELECT_OPTIONS = YEAR_OPTIONS.map((value) => ({ value, label: value }));
+const YEAR_OPTIONS = YEAR_VALUES;
 const QUARTER_MONTHS: QuarterMonth[] = [...ALL_MONTHS];
-const QUARTER_MONTH_OPTIONS = QUARTER_MONTHS.map((value) => ({
-  value: String(value),
-  label: cumulativeMonthLabel(value)
-}));
+const QUARTER_MONTH_OPTIONS = CUMULATIVE_MONTH_SELECT_OPTIONS;
 const MONTH_META: Record<QuarterMonth, { key: SlotKey; badge: string; title: string }> = Object.fromEntries(
   QUARTER_MONTHS.map((month) => [
     month,

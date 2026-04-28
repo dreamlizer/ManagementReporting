@@ -56,14 +56,19 @@ body {
   color: var(--ink);
   font-family: "Source Han Sans CN", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   background: var(--bg1);
+  min-width: 1232px;
+  overflow-x: auto;
 }
 
 .app {
   color: var(--ink);
-  max-width: 1540px;
+  width: var(--workbench-canvas-width, 1540px);
+  max-width: none;
+  min-width: var(--workbench-canvas-width, 1540px);
   margin: 0 auto;
   min-height: 100vh;
   padding: 14px 18px 18px;
+  zoom: var(--workbench-scale, 1);
   background:
     radial-gradient(1200px 580px at 7% -8%, var(--page-glow) 0%, transparent 60%),
     linear-gradient(160deg, var(--bg0) 0%, var(--bg1) 72%);
@@ -504,15 +509,17 @@ body {
   background: linear-gradient(175deg, color-mix(in srgb, var(--panel) 94%, white) 0%, color-mix(in srgb, var(--accent-soft) 78%, white) 100%);
   border: 1px solid color-mix(in srgb, var(--line) 88%, white);
   border-radius: 30px;
-  padding: 16px 28px 16px;
+  padding: 14px 28px 14px;
   box-shadow: 0 20px 44px color-mix(in srgb, var(--brand) 9%, transparent);
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
-  gap: 8px;
+  gap: 6px 22px;
 }
 
 .topMeta {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -522,6 +529,7 @@ body {
 .topActions {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 10px;
 }
 
@@ -532,19 +540,31 @@ body {
 }
 
 .topCard h1 {
-  margin: 2px 0 0;
+  grid-column: 1;
+  margin: 0;
   font-size: clamp(34px, 4.4vw, 60px);
   letter-spacing: 0.4px;
   line-height: 1.06;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frameDesc {
+  grid-column: 1 / -1;
 }
 
 .topSignature {
+  grid-column: 2;
+  align-self: end;
   justify-self: end;
-  margin-top: 4px;
+  margin: 0 4px 4px 0;
   color: color-mix(in srgb, var(--ink) 28%, transparent);
   font-size: 12px;
   letter-spacing: 1.6px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .settingsBtn {
@@ -558,6 +578,7 @@ body {
   gap: 8px;
   font-size: 16px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 12%, transparent);
 }

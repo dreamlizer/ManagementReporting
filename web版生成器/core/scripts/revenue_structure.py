@@ -3,11 +3,18 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Iterable, List
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Tuple
 
 import pandas as pd
 
-from rule_constants import REVENUE_BIZ_LEVEL_COL_BY_SHEET
+from rule_constants import (
+    REVENUE_BIZ_LEVEL_COL_BY_SHEET,
+    REVENUE_BUSINESS_GROUPS,
+    REVENUE_COST_METRICS,
+    REVENUE_REBATE_METRIC,
+    REVENUE_SOURCE_SHEETS,
+    revenue_publish_metric_for_month,
+)
 
 
 class RevenueStructureError(RuntimeError):
@@ -197,3 +204,48 @@ def revenue_ratio_for_month(values: Dict[str, float], month: int) -> float:
     if total <= 0:
         return 0.0
     return revenue_publish_for_month(values, month) / total
+
+
+def revenue_month_amounts(values: Dict[str, float], month: int) -> Dict[str, float]:
+    factor = 1.0 if month >= 4 else revenue_ratio_for_month(values, month)
+    return {
+        "publish": revenue_publish_for_month(values, month),
+        REVENUE_COST_METRICS[0]: values["cost1"] * factor,
+        REVENUE_COST_METRICS[1]: values["cost2"] * factor,
+        REVENUE_COST_METRICS[2]: values["cost3"] * factor,
+        REVENUE_REBATE_METRIC: values["rebate"] * factor,
+    }
+
+
+def revenue_group_source_panels(
+    revenue_raw: Mapping[Tuple[str, str, str], Any],
+    month: int,
+) -> List[Dict[str, float | str]]:
+    metric_key = revenue_publish_metric_for_month(month)
+    panels: List[Dict[str, float | str]] = []
+    for spec in REVENUE_BUSINESS_GROUPS:
+        source_publish = 0.0
+        source_cost = 0.0
+        for sheet, biz in spec["pairs"]:
+            source_publish += safe_num(revenue_raw.get((sheet, biz, metric_key), 0))
+            for metric in REVENUE_COST_METRICS:
+                source_cost += safe_num(revenue_raw.get((sheet, biz, metric), 0))
+        panels.append(
+            {
+                "name": str(spec["name"]),
+                "sourcePublish": source_publish,
+                "sourceCost": source_cost,
+            }
+        )
+    return panels
+
+
+def revenue_bottom_publish_from_detail(
+    revenue_raw: Mapping[Tuple[str, str, str], Any],
+    month: int,
+) -> float:
+    metric_key = revenue_publish_metric_for_month(month)
+    return sum(
+        safe_num(revenue_raw.get((sheet, "all", metric_key), 0))
+        for sheet in REVENUE_SOURCE_SHEETS
+    )

@@ -1,5 +1,9 @@
-import { isStageOneSourceExcel } from "../_lib/file-rules";
-import { Locale, STAGE_ONE_FILE_SPECS } from "./content";
+import {
+  isExpectedStageOneFileName,
+  isStageOneSourceExcel,
+  monthTokenInFileName
+} from "../_lib/file-rules";
+import { Locale } from "./content";
 import type {
   FileKey,
   RevenuePanel,
@@ -164,22 +168,11 @@ export function isExcel(file: File) {
 }
 
 export function isExpectedFileName(key: FileKey, fileName: string): boolean {
-  const lower = fileName.toLowerCase();
-  const slot = STAGE_ONE_FILE_SPECS.find((item) => item.key === key);
-  if (!slot) return true;
-  return slot.matchAny.some((kw) => lower.includes(kw.toLowerCase()));
+  return isExpectedStageOneFileName(key, fileName);
 }
 
 export function monthInFileName(fileName: string, month: string): boolean {
-  const m = String(Number(month));
-  if (!m || m === "0") return false;
-  return fileName.includes(`${m}月`);
-}
-
-export function middleEllipsis(text: string, maxLength = 30): string {
-  if (!text || text.length <= maxLength) return text;
-  const keep = Math.max(4, Math.floor((maxLength - 1) / 2));
-  return `${text.slice(0, keep)}...${text.slice(text.length - keep)}`;
+  return monthTokenInFileName(fileName, month);
 }
 
 export function formatCellValue(value: string, locale: Locale) {
