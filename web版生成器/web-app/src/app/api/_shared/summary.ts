@@ -33,6 +33,7 @@ export type StageOneValidationSummary = {
   }>;
   revenueTotalCheck?: Record<string, unknown>;
   u8ControlCheck?: Record<string, unknown>;
+  payrollHeadcount?: Record<string, unknown>;
 };
 
 type GeneratedSummaryPayload = {
@@ -70,7 +71,8 @@ export function normalizeStageOneSummaryPayload(
     rows: arrayOrEmpty<StageOneValidationRow>(payload?.rows),
     revenuePanels: arrayOrEmpty<NonNullable<StageOneValidationSummary["revenuePanels"]>[number]>(payload?.revenuePanels),
     revenueTotalCheck: payload?.revenueTotalCheck,
-    u8ControlCheck: payload?.u8ControlCheck
+    u8ControlCheck: payload?.u8ControlCheck,
+    payrollHeadcount: payload?.payrollHeadcount
   };
 }
 

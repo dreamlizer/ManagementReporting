@@ -14,6 +14,10 @@ from build_accumulated_settlement_from_monthly import (
     load_month_matrix,
     numeric_or_none,
 )
+from demo_mapping import (
+    DEMO_REVENUE_GROUP_DISPLAY,
+    DEMO_SETTLEMENT_GROUP_DISPLAY_CELLS,
+)
 from rule_constants import (
     FINAL_ALLOCATED_HEADCOUNT_ROW,
     FINAL_BELOW_OPERATING_ROWS,
@@ -63,6 +67,11 @@ BUDGET_FALLBACKS_BY_YEAR = {
 
 MAIN_DEPARTMENTS = [dict(item) for item in FINAL_MAIN_DEPARTMENT_SPECS]
 EXECUTIVE_COLUMNS = [dict(item) for item in FINAL_EXECUTIVE_COLUMN_SPECS]
+DEMO_DASHBOARD_SIGNAL_NAMES = {
+    display_name
+    for display_name in DEMO_REVENUE_GROUP_DISPLAY.values()
+    if display_name
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -194,19 +203,60 @@ def build_headcount_summary(
     }
 
 
-def build_departments(month_matrices: Dict[int, Dict[tuple[int, int], float | None]]) -> List[Dict[str, Any]]:
+def monthly_file_uses_demo_display(path: Path) -> bool:
+    if not path.exists():
+        return False
+    try:
+        wb = openpyxl.load_workbook(path, data_only=False)
+    except Exception:
+        return False
+    try:
+        for ws in wb.worksheets:
+            for cell_ref in DEMO_SETTLEMENT_GROUP_DISPLAY_CELLS:
+                value = str(ws[cell_ref].value or "").strip()
+                if value in DEMO_DASHBOARD_SIGNAL_NAMES:
+                    return True
+    finally:
+        wb.close()
+    return False
+
+
+def should_use_demo_display(month_paths: Dict[int, Path]) -> bool:
+    return any(monthly_file_uses_demo_display(path) for path in month_paths.values())
+
+
+def dashboard_display_name(name: Any, use_demo_display: bool) -> str:
+    text = str(name or "")
+    if not use_demo_display:
+        return text
+    if text == "集团合计":
+        return DEMO_REVENUE_GROUP_DISPLAY.get("合计", text)
+    return DEMO_REVENUE_GROUP_DISPLAY.get(text, text)
+
+
+def build_departments(
+    month_matrices: Dict[int, Dict[tuple[int, int], float | None]],
+    use_demo_display: bool = False,
+) -> List[Dict[str, Any]]:
     rows = []
     for spec in MAIN_DEPARTMENTS:
         item = build_metric_bundle(month_matrices, int(spec["col"]))
         if all(abs(float(item[key] or 0)) < 0.005 for key in ("publishAmount", "grossProfit", "laborCost", "profit")):
             continue
-        rows.append({"name": spec["name"], **item})
+        rows.append({"name": dashboard_display_name(spec["name"], use_demo_display), **item})
     return rows
 
 
-def build_executive_rows(month_matrices: Dict[int, Dict[tuple[int, int], float | None]]) -> List[Dict[str, Any]]:
+def build_executive_rows(
+    month_matrices: Dict[int, Dict[tuple[int, int], float | None]],
+    use_demo_display: bool = False,
+) -> List[Dict[str, Any]]:
     return [
-        {"name": spec["name"], "kind": spec["kind"], **build_metric_bundle(month_matrices, int(spec["col"]))}
+        {
+            "name": dashboard_display_name(spec["name"], use_demo_display),
+            "kind": spec["kind"],
+            **build_metric_bundle(month_matrices, int(spec["col"])),
+        }
         for spec in EXECUTIVE_COLUMNS
     ]
 
@@ -370,15 +420,17 @@ def build_summary(
     month_matrices: Dict[int, Dict[tuple[int, int], float | None]],
     month_paths: Dict[int, Path],
 ) -> Dict[str, Any]:
+    use_demo_display = should_use_demo_display(month_paths)
     overview = build_metric_bundle(month_matrices, GROUP_SUMMARY_COL)
     trend = build_month_trend(month_matrices)
-    departments = build_departments(month_matrices)
-    executive_rows = build_executive_rows(month_matrices)
+    departments = build_departments(month_matrices, use_demo_display)
+    executive_rows = build_executive_rows(month_matrices, use_demo_display)
     comparisons = build_comparisons(year, template_path, overview)
     return {
         "generatedAt": datetime.now().isoformat(),
         "year": year,
         "months": months,
+        "demoDisplay": use_demo_display,
         "unit": "万元",
         "overview": overview,
         "headcount": build_headcount_summary(month_matrices, month_paths),

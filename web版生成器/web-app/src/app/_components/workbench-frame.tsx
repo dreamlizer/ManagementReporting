@@ -8,6 +8,7 @@ type WorkbenchFrameProps = {
   description?: ReactNode;
   topLeading?: ReactNode;
   topActions?: ReactNode;
+  titleActions?: ReactNode;
   children: ReactNode;
   theme?: string;
   font?: string;
@@ -15,6 +16,7 @@ type WorkbenchFrameProps = {
   mainClassName?: string;
   headerClassName?: string;
   signature?: string;
+  appearanceReady?: boolean;
 };
 
 const WORKBENCH_CANVAS_WIDTH = 1540;
@@ -51,17 +53,21 @@ export function WorkbenchFrame({
   description,
   topLeading,
   topActions,
+  titleActions,
   children,
   theme = "amber",
   font = "serif",
   lang = "zh-CN",
   mainClassName = "",
   headerClassName = "",
-  signature = "POWERED BY JIAZENG"
+  signature = "POWERED BY JIAZENG",
+  appearanceReady = true
 }: WorkbenchFrameProps) {
   const isHomeFrame = mainClassName.split(/\s+/).includes("workbenchHome");
   const { scale, canvasWidth } = useWorkbenchMetrics(isHomeFrame);
-  const mainClasses = ["app", "appShell", `theme-${theme}`, `font-${font}`, mainClassName].filter(Boolean).join(" ");
+  const mainClasses = ["app", "appShell", `theme-${theme}`, `font-${font}`, !appearanceReady ? "appearancePending" : "", mainClassName]
+    .filter(Boolean)
+    .join(" ");
   const headerClasses = ["topCard", headerClassName].filter(Boolean).join(" ");
   const style = {
     "--workbench-scale": scale,
@@ -84,6 +90,7 @@ export function WorkbenchFrame({
           </div>
         ) : null}
         <h1>{title}</h1>
+        {titleActions ? <div className="titleActions">{titleActions}</div> : null}
         {description ? <div className="frameDesc">{description}</div> : null}
         <div className="topSignature">{signature}</div>
       </header>

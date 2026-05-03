@@ -9,6 +9,7 @@ import openpyxl
 from pathlib import Path
 import re
 import json
+import math
 import subprocess
 from typing import Dict
 from u8_rules import (
@@ -17,12 +18,26 @@ from u8_rules import (
     parse_u8_dept_code as shared_parse_u8_dept_code,
 )
 from rule_constants import (
+    PAYROLL_HEADCOUNT_BY_STATUS_KEY,
+    PAYROLL_HEADCOUNT_KEY,
+    PAYROLL_HEADCOUNT_STATUS_LABELS,
     REVENUE_COST_METRICS,
     REVENUE_REBATE_METRIC,
     REVENUE_SOURCE_SHEETS,
     canonical_revenue_sheet_name,
     normalize_revenue_biz_type,
     revenue_publish_metric_for_month,
+)
+from demo_mapping import (
+    DEMO_MODE_MANUFACTURING,
+    DEMO_REVENUE_SHEET_TO_INTERNAL,
+    demo_payroll_label_internal_name,
+    demo_revenue_biz_type,
+    demo_revenue_sheet_internal,
+    demo_u8_dept_internal_name,
+    demo_u8_sheet_internal_name,
+    is_demo_revenue_workbook,
+    set_revenue_meta,
 )
 from revenue_structure import (
     RevenueStructureError,
@@ -207,15 +222,21 @@ def load_revenue_detail(year, month, revenue_file=None, raw_dir=None):
     processed_sheets = 0
     detail_rows = 0
     structure_errors = []
+    demo_mode = is_demo_revenue_workbook(sheet_names)
+    if demo_mode:
+        set_revenue_meta(result, "mode", DEMO_MODE_MANUFACTURING)
+        print("  [演示映射] 已识别制造业案例销售表，收入将按演示事业部映射到内部口径")
 
     for raw_sheet in sheet_names:
+        if demo_mode and str(raw_sheet or "").strip() not in DEMO_REVENUE_SHEET_TO_INTERNAL:
+            continue
         df = sheet_reader(raw_sheet)
-        sheet = canonical_revenue_sheet_name(raw_sheet)
+        sheet = demo_revenue_sheet_internal(raw_sheet) if demo_mode else canonical_revenue_sheet_name(raw_sheet)
         if sheet not in REVENUE_SOURCE_SHEETS:
             continue
 
         try:
-            columns = detect_revenue_columns(df, sheet)
+            columns = detect_revenue_columns(df, sheet, biz_level_override=2 if demo_mode else None)
         except RevenueStructureError as exc:
             structure_errors.append(f"{raw_sheet}: {exc}")
             continue
@@ -259,7 +280,11 @@ def load_revenue_detail(year, month, revenue_file=None, raw_dir=None):
             if DEBUG_LOG and detail_rows <= 5:
                 print(f"  [DEBUG] {sheet} 第{i}行: 合同={contract_no}, 业务类型={biz_type_raw}")
 
-            biz_type = normalize_revenue_biz_type(sheet, biz_type_raw)
+            biz_type = (
+                demo_revenue_biz_type(raw_sheet, biz_type_raw)
+                if demo_mode
+                else normalize_revenue_biz_type(sheet, biz_type_raw)
+            )
             values = revenue_values_from_row(row, columns)
             amounts = revenue_month_amounts(values, month)
 
@@ -320,7 +345,11 @@ def load_u8_expense(
     sheets_to_load = config.get('u8_sheets_to_load', [])
 
     xls = pd.ExcelFile(str(fname))
-    sheets = [s for s in xls.sheet_names if s in sheets_to_load]
+    sheets = [
+        s
+        for s in xls.sheet_names
+        if s in sheets_to_load or demo_u8_sheet_internal_name(s) in sheets_to_load
+    ]
     if not sheets:
         # Fallback: when configured sheet names do not match real workbook names,
         # use all sheets to avoid silent all-zero results.
@@ -347,8 +376,9 @@ def load_u8_expense(
         dept_columns = {}
         header = df.iloc[header_row]
         for col_idx in range(3, len(header)):
-            dept_name = str(header.iloc[col_idx]).strip()
-            if dept_name and dept_name != 'nan':
+            raw_dept_name = str(header.iloc[col_idx]).strip()
+            dept_name = demo_u8_dept_internal_name(raw_dept_name)
+            if raw_dept_name and raw_dept_name != 'nan':
                 # 只处理配置了映射的部门（一级部门）
                 if dept_name in dept_mapping:
                     dept_columns[col_idx] = dept_name
@@ -356,8 +386,9 @@ def load_u8_expense(
             # Fallback: when no configured department name matches current workbook,
             # use all department columns to avoid returning all-zero U8 data.
             for col_idx in range(3, len(header)):
-                dept_name = str(header.iloc[col_idx]).strip()
-                if dept_name and dept_name != 'nan':
+                raw_dept_name = str(header.iloc[col_idx]).strip()
+                dept_name = demo_u8_dept_internal_name(raw_dept_name)
+                if raw_dept_name and raw_dept_name != 'nan':
                     dept_columns[col_idx] = dept_name
             print(f"  [U8] sheet={sheet} 未匹配到映射部门，已回退为读取全部部门列")
 
@@ -408,10 +439,77 @@ def load_u8_expense(
 # ============================================================
 # 3. 法人表（薪资社保）加载
 # ============================================================
+def _safe_number(value):
+    try:
+        if value in (None, ""):
+            return 0.0
+        number = float(str(value).replace(",", "").strip())
+        return number if math.isfinite(number) else 0.0
+    except Exception:
+        return 0.0
+
+
+def _classify_payroll_headcount_status(ancestors):
+    """
+    从法人表层级路径中识别人数类型。
+    优先使用更靠近部门叶子的“正式/实习/临时聘用”等状态，避免把代理/派遣
+    下的正式员工误放到外包人数。
+    """
+    for label in reversed(ancestors):
+        status = PAYROLL_HEADCOUNT_STATUS_LABELS.get(str(label).strip())
+        if status in {"formal", "intern", "outsourced"}:
+            return status
+    return None
+
+
+def _attach_payroll_headcount_by_status(fname, header_row, result, exclude_depts):
+    wb = openpyxl.load_workbook(str(fname), data_only=True)
+    try:
+        ws = wb.active
+        excel_header_row = header_row + 1
+        headcount_col = None
+        for col_idx in range(1, ws.max_column + 1):
+            if str(ws.cell(row=excel_header_row, column=col_idx).value or "").strip() == PAYROLL_HEADCOUNT_KEY:
+                headcount_col = col_idx
+                break
+        if not headcount_col:
+            return
+
+        contexts = {}
+        for row_idx in range(excel_header_row + 1, ws.max_row + 1):
+            cell = ws.cell(row=row_idx, column=1)
+            raw_label = str(cell.value or "").strip()
+            if not raw_label or raw_label == "nan":
+                continue
+            label = demo_payroll_label_internal_name(raw_label)
+
+            indent = int(cell.alignment.indent or 0)
+            contexts = {level: value for level, value in contexts.items() if level < indent}
+            ancestors = [contexts[level] for level in sorted(contexts)]
+            contexts[indent] = label
+
+            if label in exclude_depts or label == "0" or label not in result:
+                continue
+            status = _classify_payroll_headcount_status(ancestors)
+            if not status:
+                continue
+            count = _safe_number(ws.cell(row=row_idx, column=headcount_col).value)
+            if abs(count) <= 0:
+                continue
+
+            status_counts = result[label].setdefault(
+                PAYROLL_HEADCOUNT_BY_STATUS_KEY,
+                {"formal": 0.0, "intern": 0.0, "outsourced": 0.0},
+            )
+            status_counts[status] = status_counts.get(status, 0.0) + count
+    finally:
+        wb.close()
+
+
 def load_legal_entity_payroll(year, month, payroll_file=None, raw_dir=None):
     """
     读取法人表薪资数据
-    返回: {部门名: {指标: 金额}}
+    返回: {部门名: {指标: 金额, __headcount_by_status: {formal/intern/outsourced: 人数}}}
     """
     # 根据月份精确匹配文件名，如 "法人表-2月扣个税版.xlsx"
     raw_data_dir = Path(raw_dir) if raw_dir else RAW_DIR
@@ -448,7 +546,7 @@ def load_legal_entity_payroll(year, month, payroll_file=None, raw_dir=None):
     
     result = {}
     for _, row in data_df.iterrows():
-        dept = row.get("行标签", "未知")
+        dept = demo_payroll_label_internal_name(row.get("行标签", "未知"))
         if dept in ["nan", "", "未知"] or dept in exclude_depts:
             continue
         # 按部门累加（同一部门可能有多行数据）
@@ -459,6 +557,7 @@ def load_legal_entity_payroll(year, month, payroll_file=None, raw_dir=None):
             if isinstance(val, (int, float)):
                 result[dept][c] = result[dept].get(c, 0) + val
 
+    _attach_payroll_headcount_by_status(fname, header_row, result, exclude_depts)
     print(f"  [法人表] 读取部门: {list(result.keys())}")
     return result
 

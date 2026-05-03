@@ -5,10 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "test:payroll-summary": "python ../core/tests/test_payroll_summary.py",
+    "test:stage-one": "tsc -p tsconfig.test.json && node --test .test-build/tests/stage-one-summary.test.js",
+    "test:templates": "python ../core/scripts/check_template_formulas.py",
     "smoke:reports": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/report-smoke.ps1",
     "start": "next start"
   },
   "dependencies": {
+    "html-to-image": "^1.11.13",
     "next": "^15.3.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

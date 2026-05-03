@@ -7,6 +7,7 @@ import { ArrowIcon } from "../_components/arrow-icon";
 import { HistoryModal } from "../_components/history-modal";
 import { HomeIcon } from "../_components/home-icon";
 import {
+  createDownloadPayloadAndCacheFromBase64,
   createDownloadPayloadAndCacheFromResponse,
   createDownloadPayloadFromCache,
   downloadPayload,
@@ -30,10 +31,18 @@ import {
 } from "./types";
 import { StageOneUploadPanel } from "./upload-panel";
 import {
+  hasMissingStageOneSummaryBlock,
+  mergeStageOneSummaryBlocks,
+  missingStageOneSummaryBlocks
+} from "./summary-blocks";
+import type { StageOneSummaryRequirements } from "./summary-blocks";
+import {
   buildPayrollRows,
   companyStatusMark as getCompanyStatusMark,
   formatCellValue,
+  formatHeadcountNumber,
   formatSummaryNumber,
+  getPayrollHeadcount,
   getRevenuePanels,
   getRevenueTotal,
   getU8Control,
@@ -57,20 +66,11 @@ const LOCALE_OPTIONS: Array<{ value: Locale; labelKey: keyof (typeof STAGE_ONE_C
 const LOCALE_VALUES = ["zh", "en"] as const;
 const FILE_KEYS: FileKey[] = ["revenue", "u8", "payroll"];
 
-function hasValidationSummaryData(summary: ValidationSummary): boolean {
-  return (
-    summary.rows.length > 0 ||
-    (summary.revenuePanels?.length ?? 0) > 0 ||
-    Boolean(summary.revenueTotalCheck) ||
-    Boolean(summary.u8ControlCheck)
-  );
-}
-
 export default function Page() {
   const router = useTransitionRouter();
   const now = useMemo(() => new Date(), []);
   const defaultYear = String(Math.min(2030, Math.max(2020, now.getFullYear())));
-  const { locale, setLocale, theme, setTheme, font, setFont } = useWorkbenchPreferences({
+  const { locale, setLocale, theme, setTheme, font, setFont, appearanceReady } = useWorkbenchPreferences({
     defaultLocale: "zh",
     localeOptions: LOCALE_VALUES
   });
@@ -146,13 +146,29 @@ export default function Page() {
     stashStageOneDraft({ year: draft.year, month: draft.month, files: draft.files, parsed: draft.parsed });
     const draftSignature = stageOneDraftSignature({ year: draft.year, month: draft.month, files: draft.files });
     const parsed = draft.parsed?.signature === draftSignature ? draft.parsed : undefined;
+    let restoredStatusType: ResultState["type"] = "ok";
     if (parsed?.summary) {
       const restoredSummary = normalizeValidationSummary(parsed.summary);
+      const restoredRequirements = {
+        revenue: Boolean(draft.files.revenue),
+        u8: Boolean(draft.files.u8),
+        payroll: Boolean(draft.files.payroll)
+      };
+      restoredStatusType = hasMissingStageOneSummaryBlock(missingStageOneSummaryBlocks(restoredSummary, restoredRequirements)) ? "warn" : "ok";
       setSummary(restoredSummary);
+    } else if (parsed?.output) {
+      restoredStatusType = "warn";
     }
     if (parsed?.output) setExportPayload(createDownloadPayloadFromCache(parsed.output));
     if (parsed?.statusMessage || parsed?.output) {
-      setStatus({ type: "ok", message: parsed.statusMessage ?? `${TEXT.okPrefix}${parsed.output?.fileName ?? "历史结果"}` });
+      const restoredMessage = parsed.statusMessage ?? `${TEXT.okPrefix}${parsed.output?.fileName ?? "历史结果"}`;
+      setStatus({
+        type: restoredStatusType,
+        message:
+          restoredStatusType === "warn" && !restoredMessage.includes(TEXT.summaryMissing)
+            ? `${restoredMessage}；${TEXT.summaryMissing}`
+            : restoredMessage
+      });
     }
 
     if (autoRun && hasDraftFile && !parsed) {
@@ -318,6 +334,41 @@ export default function Page() {
     return "";
   }
 
+  async function buildMissingSummary(formData: FormData, missing: StageOneSummaryRequirements): Promise<ValidationSummary> {
+    const merged: ValidationSummary = { rows: [], notes: [] };
+
+    if (missing.revenue) {
+      const response = await fetch("/api/revenue-preview", { method: "POST", body: formData });
+      if (response.ok) {
+        const payload = (await response.json().catch(() => null)) as { summary?: ValidationSummary } | null;
+        if (payload?.summary?.revenuePanels) merged.revenuePanels = payload.summary.revenuePanels;
+        if (payload?.summary?.revenueTotalCheck) merged.revenueTotalCheck = payload.summary.revenueTotalCheck;
+        if (Array.isArray(payload?.summary?.notes)) merged.notes.push(...payload.summary.notes);
+      }
+    }
+
+    if (missing.u8) {
+      const response = await fetch("/api/u8-preview", { method: "POST", body: formData });
+      if (response.ok) {
+        const payload = (await response.json().catch(() => null)) as { summary?: ValidationSummary } | null;
+        if (payload?.summary?.u8ControlCheck) merged.u8ControlCheck = payload.summary.u8ControlCheck;
+        if (Array.isArray(payload?.summary?.notes)) merged.notes.push(...payload.summary.notes);
+      }
+    }
+
+    if (missing.payroll) {
+      const response = await fetch("/api/payroll-preview", { method: "POST", body: formData });
+      if (response.ok) {
+        const payload = (await response.json().catch(() => null)) as { summary?: ValidationSummary } | null;
+        if (Array.isArray(payload?.summary?.rows)) merged.rows = [...merged.rows, ...payload.summary.rows];
+        if (payload?.summary?.payrollHeadcount) merged.payrollHeadcount = payload.summary.payrollHeadcount;
+        if (Array.isArray(payload?.summary?.notes)) merged.notes.push(...payload.summary.notes);
+      }
+    }
+
+    return normalizeValidationSummary(merged);
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const validateMessage = validateBeforeSubmit();
@@ -388,11 +439,18 @@ export default function Page() {
       }
 
       const normalizedMerged = normalizeValidationSummary(merged);
+      const partialRequirements = { revenue: hasRevenue, u8: hasU8, payroll: hasPayroll };
+      const partialMissingBlocks = missingStageOneSummaryBlocks(normalizedMerged, partialRequirements);
+      const partialSummaryMissing = hasMissingStageOneSummaryBlock(partialMissingBlocks);
       setSummary(normalizedMerged);
-      setStatus({ type: "ok", message: messageParts.join("；") || TEXT.idleStatus });
+      setStatus({
+        type: partialSummaryMissing ? "warn" : "ok",
+        message: partialSummaryMissing ? `${messageParts.join("；") || TEXT.idleStatus}；${TEXT.summaryMissing}` : messageParts.join("；") || TEXT.idleStatus
+      });
       return;
     }
 
+    formData.append("responseMode", "json");
     const response = await fetch("/api/dept-monthly", { method: "POST", body: formData });
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -401,14 +459,28 @@ export default function Page() {
       return;
     }
 
-    const rawHeaderSummary = parseJsonHeader<ValidationSummary>(response, "X-Validation-Summary");
-    const parsedSummary = normalizeValidationSummary(rawHeaderSummary);
-    const summaryMissing = !rawHeaderSummary || !hasValidationSummaryData(parsedSummary);
+    const result = (await response.json()) as {
+      fileName?: string;
+      workbookBase64?: string;
+      summary?: ValidationSummary;
+    };
+    if (!result.fileName || !result.workbookBase64) {
+      setStatus({ type: "error", message: TEXT.fail });
+      setSummary({ rows: [], notes: [] });
+      return;
+    }
+
+    const requirements = { revenue: hasRevenue, u8: hasU8, payroll: hasPayroll };
+    let parsedSummary = normalizeValidationSummary(result.summary ?? null);
+    let missingBlocks = missingStageOneSummaryBlocks(parsedSummary, requirements);
+    if (hasMissingStageOneSummaryBlock(missingBlocks)) {
+      const fallbackSummary = await buildMissingSummary(formData, missingBlocks);
+      parsedSummary = mergeStageOneSummaryBlocks(parsedSummary, fallbackSummary);
+      missingBlocks = missingStageOneSummaryBlocks(parsedSummary, requirements);
+    }
+    const summaryMissing = hasMissingStageOneSummaryBlock(missingBlocks);
     setSummary(parsedSummary);
-    const { payload, cached } = await createDownloadPayloadAndCacheFromResponse(
-      response,
-      `${year}年${String(month).padStart(2, "0")}月部门决算.xlsx`
-    );
+    const { payload, cached } = createDownloadPayloadAndCacheFromBase64(result.workbookBase64, result.fileName);
     setExportPayload(payload);
 
     const parsedFiles = collectDraftFiles();
@@ -460,7 +532,15 @@ export default function Page() {
 
     const parsedSummary = parseJsonHeader<ValidationSummary>(response, "X-Validation-Summary");
     const normalizedExportSummary = parsedSummary ? normalizeValidationSummary(parsedSummary) : null;
-    if (normalizedExportSummary) setSummary(normalizedExportSummary);
+    const exportRequirements = { revenue: Boolean(revenueFile), u8: Boolean(u8File), payroll: Boolean(payrollFile) };
+    let exportSummary = normalizedExportSummary ?? summary;
+    let exportMissingBlocks = missingStageOneSummaryBlocks(exportSummary, exportRequirements);
+    if (hasMissingStageOneSummaryBlock(exportMissingBlocks)) {
+      const fallbackSummary = await buildMissingSummary(formData, exportMissingBlocks);
+      exportSummary = mergeStageOneSummaryBlocks(exportSummary, fallbackSummary);
+      exportMissingBlocks = missingStageOneSummaryBlocks(exportSummary, exportRequirements);
+    }
+    setSummary(exportSummary);
 
     const { payload, cached } = await createDownloadPayloadAndCacheFromResponse(
       response,
@@ -469,9 +549,9 @@ export default function Page() {
     setExportPayload(payload);
     downloadPayload(payload);
 
-    const summaryMissing = !normalizedExportSummary && !hasValidationSummaryData(summary);
+    const summaryMissing = hasMissingStageOneSummaryBlock(exportMissingBlocks);
     const statusMessage = summaryMissing ? `${TEXT.okPrefix}${payload.fileName}；${TEXT.summaryMissing}` : `${TEXT.okPrefix}${payload.fileName}`;
-    if (parsedSummary) {
+    if (parsedSummary || !summaryMissing) {
       const parsedFiles = collectDraftFiles();
       stashStageOneDraft({
         year,
@@ -481,7 +561,7 @@ export default function Page() {
           signature: stageOneDraftSignature({ year, month, files: parsedFiles }),
           parsedAt: new Date().toISOString(),
           statusMessage,
-          summary: normalizedExportSummary,
+          summary: exportSummary,
           output: cached
         }
       });
@@ -495,12 +575,14 @@ export default function Page() {
   const revenuePanels = getRevenuePanels(summary, locale);
   const revenueTotal = getRevenueTotal(summary);
   const u8Control = getU8Control(summary);
+  const payrollHeadcount = getPayrollHeadcount(summary);
   const payrollStatus = getPayrollStatus(tableRows);
   const canExport = Boolean(exportPayload) || hasRevenuePreview(revenuePanels) || hasU8Preview(u8Control) || hasLaborPreview(tableRows);
   const { publishTotal: revenueCardPublishTotal, costTotal: revenueCardCostTotal } = revenueCardTotals(revenuePanels);
 
   const fmtCell = (value: string) => formatCellValue(value, locale);
   const fmtNum = (value: number) => formatSummaryNumber(value, TEXT, locale);
+  const fmtHeadcount = (value: number) => formatHeadcountNumber(value, TEXT, locale);
   const statusHeadline = (kind: "revenue" | "u8", statusValue: "pass" | "warn" | "pending") => getStatusHeadline(kind, statusValue, TEXT);
   const payrollHeadline = (statusValue: "pass" | "warn" | "pending") => getPayrollHeadline(statusValue, locale);
   const companyStatusMark = (statusValue: "pass" | "warn" | "pending") => getCompanyStatusMark(statusValue);
@@ -526,6 +608,7 @@ export default function Page() {
       lang={locale}
       title={locale === "zh" ? "第一阶段：月度部门明细表生成" : "Stage 1: Monthly Department Detail Builder"}
       signature={TEXT.poweredBy}
+      appearanceReady={appearanceReady}
       topLeading={
         <button type="button" className="settingsBtn subtleLinkBtn homeNavBtn" onClick={backToWorkbench} disabled={leavingHome}>
           <HomeIcon />
@@ -587,9 +670,11 @@ export default function Page() {
           revenueCardPublishTotal={revenueCardPublishTotal}
           revenueCardCostTotal={revenueCardCostTotal}
           u8Control={u8Control}
+          payrollHeadcount={payrollHeadcount}
           payrollStatus={payrollStatus}
           tableRows={tableRows}
           fmtNum={fmtNum}
+          fmtHeadcount={fmtHeadcount}
           fmtCell={fmtCell}
           statusHeadline={statusHeadline}
           payrollHeadline={payrollHeadline}

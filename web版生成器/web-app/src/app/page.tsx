@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useState } from "react";
+import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
 import { AnimatedSelect } from "./_components/animated-select";
 import { ArrowIcon } from "./_components/arrow-icon";
 import { HistoryModal } from "./_components/history-modal";
@@ -54,6 +54,10 @@ const STAGE_TWO_MONTH_COLUMNS: Array<{ label: string; months: QuarterMonth[] }> 
   { label: "5~8月", months: [5, 6, 7, 8] },
   { label: "9~12月", months: [9, 10, 11, 12] }
 ];
+const DEMO_BRAND_STORAGE_KEY = "st-report-demo-brand";
+const DEMO_BRAND_CLICK_THRESHOLD = 5;
+const DEMO_BRAND_CLICK_WINDOW_MS = 5000;
+const DEMO_BRAND_NAME = "星矩智造";
 
 function monthLabel(month: QuarterMonth) {
   return formatMonthLabel(month);
@@ -203,7 +207,9 @@ export default function HomePage() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [historyKind, setHistoryKind] = useState<HistoryKind | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { theme, setTheme, font, setFont } = useWorkbenchAppearance();
+  const [demoBrandEnabled, setDemoBrandEnabled] = useState(false);
+  const demoBrandClickRef = useRef({ count: 0, lastClickAt: 0 });
+  const { theme, setTheme, font, setFont, appearanceReady } = useWorkbenchAppearance();
 
   const stageTwoReadyCount = QUARTER_MONTHS.filter((month) => month <= stageTwoMonth && stageTwoFiles[month]).length;
   const stageOneHasFiles = Object.keys(stageOneFiles).length > 0;
@@ -216,6 +222,38 @@ export default function HomePage() {
     stageTwoHasFiles &&
     peekStageTwoDraft()?.parsed?.signature ===
       stageTwoDraftSignature({ year: stageTwoYear, month: stageTwoMonth, files: stageTwoFiles });
+
+  useEffect(() => {
+    try {
+      setDemoBrandEnabled(window.localStorage.getItem(DEMO_BRAND_STORAGE_KEY) === "1");
+    } catch {
+      setDemoBrandEnabled(false);
+    }
+  }, []);
+
+  function persistDemoBrandMode(enabled: boolean) {
+    try {
+      window.localStorage.setItem(DEMO_BRAND_STORAGE_KEY, enabled ? "1" : "0");
+    } catch {
+      // Local storage may be unavailable in restricted browser contexts.
+    }
+  }
+
+  function onHomeLogoClick() {
+    const now = Date.now();
+    const prev = demoBrandClickRef.current;
+    const nextCount = now - prev.lastClickAt <= DEMO_BRAND_CLICK_WINDOW_MS ? prev.count + 1 : 1;
+    demoBrandClickRef.current = { count: nextCount, lastClickAt: now };
+
+    if (nextCount < DEMO_BRAND_CLICK_THRESHOLD) return;
+
+    demoBrandClickRef.current = { count: 0, lastClickAt: 0 };
+    setDemoBrandEnabled((enabled) => {
+      const next = !enabled;
+      persistDemoBrandMode(next);
+      return next;
+    });
+  }
 
   useEffect(() => {
     const draft = peekStageOneDraft();
@@ -445,10 +483,25 @@ export default function HomePage() {
       lang="zh-CN"
       mainClassName="workbenchHome"
       safeTag="本地处理，不上传云端"
+      appearanceReady={appearanceReady}
       title={
-        <span className="homeFrameTitle">
-          <img className="homeFrameLogo" src="/shengtuo-logo-tuned.svg" alt="盛拓传媒" />
-          <span>盛拓传媒管理报表生成引擎</span>
+        <span className="homeFrameTitle" onClick={onHomeLogoClick}>
+          <button
+            type="button"
+            className={`homeFrameLogo ${demoBrandEnabled ? "isDemoBrand" : ""}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onHomeLogoClick();
+            }}
+            aria-label={demoBrandEnabled ? `${DEMO_BRAND_NAME} 演示品牌` : "SequelMedia 盛拓传媒"}
+          >
+            {demoBrandEnabled ? (
+              <span className="homeFrameDemoLogo">{DEMO_BRAND_NAME}</span>
+            ) : (
+              <img className="homeFrameLogoImage" src="/sequelmedia-logo.svg" alt="" aria-hidden="true" />
+            )}
+          </button>
+          <span className="homeFrameTitleText">管理报表生成引擎</span>
         </span>
       }
       topActions={

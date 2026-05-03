@@ -128,7 +128,8 @@ def run_monthly_settlement(
     # 2. 发布额数据（load_revenue_detail已按月返回正确格式）
     monthly_rev   = revenue_raw
     print(f"\n[数据] 发布额数据条目: {len(monthly_rev)}")
-    for k, v in sorted(monthly_rev.items())[:10]:
+    preview_items = [(k, v) for k, v in monthly_rev.items() if isinstance(v, (int, float))]
+    for k, v in sorted(preview_items)[:10]:
         print(f"  {k} = {v:.2f}")
 
     # 3. U8费用汇总

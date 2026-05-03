@@ -80,7 +80,7 @@ export default function DeptByMonthPage() {
   const router = useTransitionRouter();
   const now = useMemo(() => new Date(), []);
   const defaultYear = String(Math.min(2030, Math.max(2020, now.getFullYear())));
-  const { theme, setTheme, font, setFont } = useWorkbenchAppearance();
+  const { theme, setTheme, font, setFont, appearanceReady } = useWorkbenchAppearance();
   const formRef = useRef<HTMLFormElement | null>(null);
 
   const [year, setYear] = useState(defaultYear);
@@ -544,6 +544,7 @@ export default function DeptByMonthPage() {
       lang="zh-CN"
       title="第二阶段：生成当年累计汇总表和管理报告"
       headerClassName="processTopCard"
+      appearanceReady={appearanceReady}
       topLeading={
         <button type="button" className="settingsBtn subtleLinkBtn homeNavBtn" onClick={backToWorkbench} disabled={leavingHome}>
           <HomeIcon />

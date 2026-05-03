@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "isolatedModules": false,
+    "jsx": "react-jsx",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "outDir": ".test-build",
+    "tsBuildInfoFile": ".test-build/tsconfig.test.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/app/_lib/**/*.ts",
+    "src/app/stage-one/**/*.ts",
+    "src/app/stage-one/**/*.tsx",
+    "tests/**/*.test.ts"
+  ],
+  "exclude": ["node_modules", ".next", ".test-build"]
+}

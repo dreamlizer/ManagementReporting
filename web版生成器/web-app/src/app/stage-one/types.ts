@@ -39,6 +39,13 @@ export type RevenueTotalCheck = {
   status: "pass" | "warn" | "pending";
 };
 
+export type PayrollHeadcountSummary = {
+  formal: number;
+  intern: number;
+  outsourced: number;
+  total: number;
+};
+
 export type U8ControlSheetRow = {
   sheet: string;
   controlTotal: number;
@@ -86,6 +93,7 @@ export type ValidationSummary = {
   revenuePanels?: RevenuePanel[];
   revenueTotalCheck?: RevenueTotalCheck;
   u8ControlCheck?: U8ControlCheck;
+  payrollHeadcount?: PayrollHeadcountSummary;
 };
 
 export type ExportPayload = DownloadPayload;

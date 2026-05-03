@@ -185,6 +185,28 @@ PAYROLL_ROW_LABELS = {
     29: "社保",
     31: "奖惩基金",
 }
+PAYROLL_HEADCOUNT_KEY = "求和项:人数"
+PAYROLL_HEADCOUNT_BY_STATUS_KEY = "__headcount_by_status"
+PAYROLL_HEADCOUNT_ROWS = [65, 66, 67]
+PAYROLL_HEADCOUNT_ROW_LABELS = {
+    65: "正式员工人数",
+    66: "实习生人数",
+    67: "外包/兼职人数",
+}
+PAYROLL_HEADCOUNT_STATUS_TO_ROW = {
+    "formal": 65,
+    "intern": 66,
+    "outsourced": 67,
+}
+PAYROLL_HEADCOUNT_STATUS_LABELS = {
+    "正式": "formal",
+    "实习": "intern",
+    "临时聘用": "outsourced",
+    "外包": "outsourced",
+    "兼职": "outsourced",
+    "代理": "outsourced",
+    "派遣": "outsourced",
+}
 PAYROLL_BIZ_DEPT_MAPPING_BY_COL = {
     "E": ("泡泡网", ["泡泡网-编辑部", "泡泡网-销售部"]),
     "I": ("IT168", ["IT168网站-编辑部", "IT168网站-销售部", "爱极客事业部"]),
@@ -310,17 +332,17 @@ FINAL_GROUP_ROLLUP_NOTE = (
     "所以不能把整张明细表所有行直接再相加一次。"
 )
 FINAL_SOURCE_LABEL_HINTS = {
-    "泡泡网": ("泡泡",),
-    "IT168": ("IT168",),
-    "流量事业部": ("流量事业部",),
-    "平台营销": ("平台营销",),
-    "MCN业务部": ("MCN",),
-    "科技合计": ("科技合计",),
-    "UX": ("UX",),
-    "ITPUB": ("ITPUB",),
-    "职能部门": ("职能",),
-    "公司层面": ("公司层面",),
-    "集团": ("合计", "集团"),
+    "泡泡网": ("泡泡", "智能终端整机事业部"),
+    "IT168": ("IT168", "AI服务器模组事业部"),
+    "流量事业部": ("流量事业部", "大客户解决方案部"),
+    "平台营销": ("平台营销", "平台增长中心"),
+    "MCN业务部": ("MCN", "渠道生态事业部"),
+    "科技合计": ("科技合计", "制造业务合计"),
+    "UX": ("UX", "工业视觉传感器事业部"),
+    "ITPUB": ("ITPUB", "新能源控制器事业部"),
+    "职能部门": ("职能", "职能支持中心"),
+    "公司层面": ("公司层面", "公司公共层面"),
+    "集团": ("合计", "集团", "集团合计"),
 }
 FINAL_MAIN_DEPARTMENT_SPECS = (
     {"name": "泡泡网", "col": FINAL_SHEET_TO_SOURCE_COL["泡泡网"]},

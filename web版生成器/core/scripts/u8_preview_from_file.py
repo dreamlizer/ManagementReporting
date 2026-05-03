@@ -40,9 +40,9 @@ def main() -> None:
         "u8ControlCheck": check,
     }
     if args.summary_json:
-        print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True))
+        print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True, allow_nan=False))
     else:
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        print(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

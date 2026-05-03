@@ -43,9 +43,76 @@
   background: linear-gradient(135deg, color-mix(in srgb, var(--ok) 78%, var(--brand) 22%) 0%, color-mix(in srgb, var(--brand-2) 92%, black 8%) 100%);
 }
 
+.dashboardTitleTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.dashboardSaveImageBtn {
+  border: 1px solid color-mix(in srgb, var(--line-strong) 62%, white);
+  border-radius: 999px;
+  padding: 11px 17px;
+  background: color-mix(in srgb, var(--panel) 80%, var(--accent-soft) 20%);
+  color: color-mix(in srgb, var(--ink) 92%, var(--brand) 8%);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 9%, transparent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dashboardSaveImageBtn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 34%, var(--line-strong) 66%);
+  background: color-mix(in srgb, var(--panel) 70%, var(--accent-soft) 30%);
+}
+
+.dashboardSaveImageBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.dashboardPreviewToggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 62%, white);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 88%, white);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 9%, transparent);
+}
+
+.dashboardPreviewBtn {
+  min-width: 92px;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: transparent;
+  color: color-mix(in srgb, var(--sub) 82%, var(--ink) 18%);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dashboardPreviewBtn.active {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 86%, white), color-mix(in srgb, var(--brand-2) 88%, black 12%));
+  color: var(--on-brand);
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
 .dashboardContent {
   display: grid;
   gap: 18px;
+}
+
+.dashboardMobileHeader {
+  display: none;
 }
 
 .dashStateCard {
@@ -674,11 +741,11 @@
     linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 52%, white), color-mix(in srgb, var(--panel) 96%, white)),
     white;
   display: grid;
-  grid-template-columns: minmax(104px, 0.46fr) minmax(108px, 0.42fr) minmax(214px, 0.82fr);
+  grid-template-columns: minmax(132px, 1fr) minmax(86px, auto) minmax(176px, 0.5fr);
   grid-template-areas:
     "top main stats"
     "track track stats";
-  gap: 5px 12px;
+  gap: 5px 10px;
   align-items: center;
   overflow: hidden;
 }
@@ -712,7 +779,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--ink);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -723,8 +790,9 @@
   grid-area: main;
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  justify-self: start;
+  justify-content: flex-end;
+  gap: 5px;
+  justify-self: stretch;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
@@ -740,7 +808,7 @@
 
 .departmentFocusMain em {
   color: color-mix(in srgb, var(--sub) 88%, white);
-  font-size: 12px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 900;
   white-space: nowrap;
@@ -766,10 +834,10 @@
 .departmentFocusStats {
   grid-area: stats;
   display: grid;
-  grid-template-columns: repeat(3, minmax(62px, 1fr));
+  grid-template-columns: repeat(3, minmax(52px, 1fr));
   justify-self: end;
-  width: min(100%, 288px);
-  gap: 6px;
+  width: min(100%, 216px);
+  gap: 5px;
   align-self: center;
   min-width: 0;
   max-width: 100%;
@@ -783,7 +851,7 @@
   align-content: center;
   justify-items: center;
   min-height: 52px;
-  padding: 5px 6px;
+  padding: 5px 4px;
   overflow: hidden;
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent-soft) 58%, white);
@@ -858,6 +926,331 @@
 
 .executiveTable tr.exec-total td {
   border-top: 2px solid color-mix(in srgb, var(--brand) 36%, white);
+}
+
+.dashboardPagePreviewMobile {
+  display: grid;
+  justify-items: center;
+}
+
+.dashboardPagePreviewMobile .dashboardContent {
+  width: 430px;
+  max-width: 430px;
+  gap: 12px;
+  padding: 18px 14px 20px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, white);
+  border-radius: 34px;
+  background:
+    radial-gradient(360px 180px at 16% -2%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg0) 48%, var(--panel) 52%) 0%, color-mix(in srgb, var(--bg1) 86%, var(--panel) 14%) 100%);
+  box-shadow: 0 22px 44px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+.dashboardPagePreviewMobile .dashboardMobileHeader {
+  display: grid;
+  gap: 4px;
+  padding: 2px 4px 0;
+}
+
+.dashboardMobileHeader span {
+  color: color-mix(in srgb, var(--brand) 72%, var(--sub) 28%);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.dashboardMobileTitleRow {
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.dashboardMobileHeader strong {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 27px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.dashboardMobileHeader em {
+  color: color-mix(in srgb, var(--sub) 90%, white);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.2;
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+
+.dashboardPagePreviewMobile .dashMetricGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dashboardPagePreviewMobile .dashMetricCard {
+  border-radius: 17px;
+  padding: 12px;
+  gap: 7px;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 7%, transparent);
+}
+
+.dashboardPagePreviewMobile .dashKpiCard {
+  min-height: 94px;
+  gap: 12px;
+}
+
+.dashboardPagePreviewMobile .dashMetricGrid .dashKpiCard:first-child {
+  order: 1;
+}
+
+.dashboardPagePreviewMobile .dashMetricGrid .dashKpiCard:nth-child(2) {
+  order: 2;
+}
+
+.dashboardPagePreviewMobile .dashMetricGrid .dashKpiCard:nth-child(3) {
+  order: 3;
+}
+
+.dashboardPagePreviewMobile .dashMetricGrid .dashKpiCard:nth-child(4) {
+  order: 4;
+}
+
+.dashboardPagePreviewMobile .dashMetricCard span {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.dashboardPagePreviewMobile .dashKpiBody {
+  align-items: stretch;
+}
+
+.dashboardPagePreviewMobile .dashKpiPair {
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr);
+}
+
+.dashboardPagePreviewMobile .dashKpiPair .dashKpiNumber + .dashKpiNumber {
+  padding-left: 8px;
+}
+
+.dashboardPagePreviewMobile .dashKpiNumber > div {
+  gap: 4px;
+}
+
+.dashboardPagePreviewMobile .dashKpiNumber strong {
+  font-size: 25px;
+  letter-spacing: 0;
+}
+
+.dashboardPagePreviewMobile .dashMetricGrid .dashKpiCard:first-child .dashKpiNumber strong {
+  font-size: 30px;
+}
+
+.dashboardPagePreviewMobile .dashKpiNumber em {
+  font-size: 10px;
+}
+
+.dashboardPagePreviewMobile .dashKpiNumber.count > div {
+  gap: 3px;
+}
+
+.dashboardPagePreviewMobile .dashKpiNumber.count strong {
+  font-size: 21px;
+}
+
+.dashboardPagePreviewMobile .dashKpiNumber.count em {
+  font-size: 9px;
+}
+
+.dashboardPagePreviewMobile .dashboardGrid,
+.dashboardPagePreviewMobile .dashboardGridTight,
+.dashboardPagePreviewMobile .comparisonGrid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.dashboardPagePreviewMobile .dashPanel {
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.dashboardPagePreviewMobile .dashSectionHead {
+  margin-bottom: 10px;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.dashboardPagePreviewMobile .dashSectionHead h2 {
+  font-size: 18px;
+}
+
+.dashboardPagePreviewMobile .chartLegendInline {
+  gap: 6px 9px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.dashboardPagePreviewMobile .chartLegendInline span::before {
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+}
+
+.dashboardPagePreviewMobile .trendChart.compact {
+  aspect-ratio: 372 / 238;
+}
+
+.dashboardPagePreviewMobile .trendChart.compact .chartLabel,
+.dashboardPagePreviewMobile .trendChart.compact .profitPointValue {
+  font-size: 11px;
+}
+
+.dashboardPagePreviewMobile .trendChart.compact.dense .chartLabel,
+.dashboardPagePreviewMobile .trendChart.compact.dense .profitPointValue {
+  font-size: 9.5px;
+}
+
+.dashboardPagePreviewMobile .trendChart.compact .profitLine {
+  stroke-width: 3;
+}
+
+.dashboardPagePreviewMobile .trendChart.compact.dense .profitLine {
+  stroke-width: 2.4;
+}
+
+.dashboardPagePreviewMobile .donutLayout {
+  grid-template-columns: minmax(166px, 0.86fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.dashboardPagePreviewMobile .donutChart {
+  max-width: 168px;
+}
+
+.dashboardPagePreviewMobile .donutLegend {
+  gap: 7px;
+  justify-self: end;
+  width: 150px;
+}
+
+.dashboardPagePreviewMobile .donutLegendItem {
+  grid-template-columns: 10px 64px 38px;
+  justify-content: end;
+  font-size: 12px;
+}
+
+.dashboardPagePreviewMobile .donutLegendItem span {
+  text-align: left;
+}
+
+.dashboardPagePreviewMobile .departmentFocusGrid {
+  grid-auto-rows: auto;
+  gap: 10px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusCard {
+  min-height: auto;
+  padding: 12px;
+  border-radius: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top main"
+    "track track"
+    "stats stats";
+  gap: 9px 10px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusTop span {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusTop h3 {
+  font-size: 16px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusMain {
+  justify-self: end;
+}
+
+.dashboardPagePreviewMobile .departmentFocusMain strong {
+  font-size: 24px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusMain em {
+  font-size: 10px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusTrack {
+  width: 100%;
+}
+
+.dashboardPagePreviewMobile .departmentFocusStats {
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusStats span {
+  min-height: 48px;
+  padding: 6px 5px;
+  font-size: 10px;
+}
+
+.dashboardPagePreviewMobile .departmentFocusStats b {
+  font-size: 14px;
+}
+
+.dashboardPagePreviewMobile .waterfallChart.compact {
+  aspect-ratio: 372 / 300;
+  overflow: visible;
+}
+
+.dashboardPagePreviewMobile .waterfallChart.compact .waterfallLabel {
+  font-size: 8.5px;
+  line-height: 1;
+}
+
+.dashboardPagePreviewMobile .waterfallChart.compact .waterfallValue {
+  font-size: 10.5px;
+}
+
+.dashboardPagePreviewMobile .waterfallChart.compact .waterfallConnector {
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.dashboardPagePreviewMobile .comparisonMetricCard {
+  min-height: auto;
+  gap: 11px;
+}
+
+.dashboardPagePreviewMobile .comparisonMetricPair {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.dashboardPagePreviewMobile .comparisonMetricValue + .comparisonMetricValue {
+  padding-top: 0;
+  padding-left: 8px;
+  border-top: 0;
+  border-left: 1px solid color-mix(in srgb, var(--line) 82%, white);
+}
+
+.dashboardPagePreviewMobile .comparisonMetricValue strong {
+  font-size: 24px;
+}
+
+.dashboardPagePreviewMobile .comparisonMetricValue small {
+  font-size: 11px;
+  white-space: normal;
+}
+
+.dashboardPagePreviewMobile .comparisonValueWithUnit em {
+  font-size: 11px;
 }
 
 .appShell.theme-night .dashStateCard,

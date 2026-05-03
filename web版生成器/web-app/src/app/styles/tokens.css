@@ -79,6 +79,10 @@ body {
   font-family: var(--ui-font);
 }
 
+.appShell.appearancePending {
+  visibility: hidden;
+}
+
 .appShell button,
 .appShell input,
 .appShell select,
@@ -549,6 +553,13 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.titleActions {
+  grid-column: 2;
+  align-self: center;
+  justify-self: end;
+  min-width: 0;
 }
 
 .frameDesc {

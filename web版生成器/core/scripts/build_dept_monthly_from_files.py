@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Dict, Iterable, List
 
@@ -14,8 +15,9 @@ from data_loader import (
     load_revenue_detail,
     load_u8_expense,
 )
+from demo_mapping import demo_u8_dept_internal_name
 from monthly_generator import run_monthly_settlement
-from settlement_processor import payroll_totals_by_metric
+from payroll_summary import payroll_headcount_summary, payroll_source_totals
 from rule_constants import (
     ACCOUNT_TO_ROW,
     NON_OPERATING_SETTLEMENT_COLS,
@@ -60,7 +62,15 @@ def assert_file_exists(path: str, label: str) -> None:
 
 
 def safe_num(value: object) -> float:
-    return float(value) if isinstance(value, (int, float)) else 0.0
+    try:
+        if isinstance(value, str):
+            text = value.strip().replace(",", "")
+            number = float(text) if text else 0.0
+        else:
+            number = float(value) if value is not None else 0.0
+        return number if math.isfinite(number) else 0.0
+    except Exception:
+        return 0.0
 
 
 def sum_row_columns(ws: openpyxl.worksheet.worksheet.Worksheet, row: int, cols: Iterable[str]) -> float:
@@ -75,10 +85,6 @@ def unique_settlement_cols(entity_mapping_file: str) -> List[str]:
     mapping = config.get("u8_column_to_settlement_col", {}) or {}
     cols = sorted({str(v).strip().upper() for v in mapping.values() if str(v).strip()})
     return cols
-
-
-def payroll_source_totals(payroll_raw: Dict[str, Dict[str, float]]) -> Dict[str, float]:
-    return payroll_totals_by_metric(payroll_raw)
 
 
 def u8_source_totals(
@@ -121,6 +127,8 @@ def normalize_code(value: object) -> str:
     if value is None:
         return ""
     if isinstance(value, (int, float)):
+        if not math.isfinite(float(value)):
+            return ""
         return str(int(value))
     text = str(value).strip()
     if not text or text.lower() == "nan":
@@ -195,12 +203,12 @@ def detect_sheet_control_total(
         code_text = str(ws.cell(row=row, column=1).value or "").strip()
         name_text = str(ws.cell(row=row, column=2).value or "").strip()
         value = ws.cell(row=row, column=total_col).value
-        if isinstance(value, (int, float)) and not code_text and not name_text:
+        if isinstance(value, (int, float)) and math.isfinite(float(value)) and not code_text and not name_text:
             return float(value)
     # Fallback: the last numeric value in total column.
     for row in range(ws.max_row, header_row, -1):
         value = ws.cell(row=row, column=total_col).value
-        if isinstance(value, (int, float)):
+        if isinstance(value, (int, float)) and math.isfinite(float(value)):
             return float(value)
     return 0.0
 
@@ -218,9 +226,10 @@ def dept_col_infos(
     # Read all department columns and resolve each column to settlement col.
     raw_infos: List[Dict[str, object]] = []
     for col in range(total_col + 1, ws.max_column + 1):
-        dept_name = str(ws.cell(row=header_row, column=col).value or "").strip()
-        if not dept_name:
+        raw_dept_name = str(ws.cell(row=header_row, column=col).value or "").strip()
+        if not raw_dept_name:
             continue
+        dept_name = demo_u8_dept_internal_name(raw_dept_name)
         mapped_settlement_col = str(dept_mapping.get(dept_name, "") or "").strip().upper()
         code = parse_u8_dept_code(dept_name)
         parent2 = code[:2] if len(code) >= 2 and code[:2].isdigit() else ""
@@ -396,7 +405,6 @@ def revenue_source_totals(year: int, month: int, revenue_file: str) -> Dict[str,
     }
 
 
-
 def output_totals(output_path: str, settlement_cols: List[str]) -> Dict[str, float]:
     wb = openpyxl.load_workbook(output_path, data_only=True)
     try:
@@ -438,14 +446,12 @@ def revenue_business_breakdown(
 ) -> List[Dict[str, float | str]]:
     revenue_raw = load_revenue_detail(year=year, month=month, revenue_file=revenue_file)
     source_panels = revenue_group_source_panels(revenue_raw, month)
-    source_by_name = {str(item["name"]): item for item in source_panels}
 
     wb = openpyxl.load_workbook(output_path, data_only=True)
     try:
         ws = wb["部门明细"]
         result: List[Dict[str, float | str]] = []
-        for spec in REVENUE_BUSINESS_GROUPS:
-            source = source_by_name.get(str(spec["name"]), {})
+        for spec, source in zip(REVENUE_BUSINESS_GROUPS, source_panels):
             source_publish = float(source.get("sourcePublish", 0.0))
             source_cost = float(source.get("sourceCost", 0.0))
 
@@ -457,7 +463,7 @@ def revenue_business_breakdown(
             )
             result.append(
                 {
-                    "name": str(spec["name"]),
+                    "name": str(source.get("name") or spec["name"]),
                     "sourcePublish": source_publish,
                     "sourceCost": source_cost,
                     "targetPublish": target_publish,
@@ -512,6 +518,7 @@ def build_summary(
     revenue_source = revenue_source_totals(year, month, revenue_file)
     payroll_raw = load_legal_entity_payroll(year, month, payroll_file=payroll_file)
     payroll_source = payroll_source_totals(payroll_raw)
+    payroll_headcount = payroll_headcount_summary(payroll_raw)
     settlement_cols = unique_settlement_cols(entity_mapping_file)
     raw_target = output_totals(output_path, settlement_cols)
     revenue_panels = revenue_business_breakdown(year, month, revenue_file, output_path)
@@ -610,6 +617,7 @@ def build_summary(
         "notes": notes,
         "revenuePanels": revenue_panels,
         "u8ControlCheck": u8_control,
+        "payrollHeadcount": payroll_headcount,
         "revenueTotalCheck": {
             "sourcePublish": source_publish_total,
             "sourceCost": source_cost_total,
@@ -669,8 +677,8 @@ def main() -> None:
             entity_mapping_file=args.entity_mapping,
         )
         if args.summary_output:
-            Path(args.summary_output).write_text(json.dumps(summary, ensure_ascii=True), encoding="utf-8")
-        print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True))
+            Path(args.summary_output).write_text(json.dumps(summary, ensure_ascii=True, allow_nan=False), encoding="utf-8")
+        print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True, allow_nan=False))
 
 
 if __name__ == "__main__":

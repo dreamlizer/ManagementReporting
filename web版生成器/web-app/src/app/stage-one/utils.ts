@@ -6,6 +6,7 @@ import {
 import { Locale } from "./content";
 import type {
   FileKey,
+  PayrollHeadcountSummary,
   RevenuePanel,
   RevenueTotalCheck,
   StageOneText,
@@ -86,6 +87,23 @@ function normalizeRevenueTotal(value: unknown): RevenueTotalCheck | undefined {
   };
 }
 
+function normalizePayrollHeadcount(value: unknown): PayrollHeadcountSummary | undefined {
+  const headcount = asRecord(value);
+  if (Object.keys(headcount).length === 0) return undefined;
+  const formal = asFiniteNumber(headcount.formal);
+  const intern = asFiniteNumber(headcount.intern);
+  const outsourced = asFiniteNumber(headcount.outsourced);
+  const hasAny = [formal, intern, outsourced, asFiniteNumber(headcount.total)].some(Number.isFinite);
+  if (!hasAny) return undefined;
+  const fallbackTotal = [formal, intern, outsourced].reduce((sum, item) => sum + (Number.isFinite(item) ? item : 0), 0);
+  return {
+    formal,
+    intern,
+    outsourced,
+    total: firstFiniteNumber(headcount.total, fallbackTotal)
+  };
+}
+
 function normalizeU8Control(value: unknown): U8ControlCheck | undefined {
   const check = asRecord(value);
   if (Object.keys(check).length === 0) return undefined;
@@ -159,7 +177,8 @@ export function normalizeValidationSummary(value: unknown): ValidationSummary {
     notes: Array.isArray(summary.notes) ? summary.notes.map((item) => asText(item)).filter(Boolean) : [],
     revenuePanels: normalizeRevenuePanels(summary.revenuePanels),
     revenueTotalCheck: normalizeRevenueTotal(summary.revenueTotalCheck),
-    u8ControlCheck: normalizeU8Control(summary.u8ControlCheck)
+    u8ControlCheck: normalizeU8Control(summary.u8ControlCheck),
+    payrollHeadcount: normalizePayrollHeadcount(summary.payrollHeadcount)
   };
 }
 
@@ -186,6 +205,11 @@ export function formatCellValue(value: string, locale: Locale) {
 export function formatSummaryNumber(value: number, text: StageOneText, locale: Locale) {
   if (!Number.isFinite(value)) return text.pending;
   return value.toLocaleString(locale === "zh" ? "zh-CN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function formatHeadcountNumber(value: number, text: StageOneText, locale: Locale) {
+  if (!Number.isFinite(value)) return text.pending;
+  return value.toLocaleString(locale === "zh" ? "zh-CN" : "en-US", { maximumFractionDigits: 1 });
 }
 
 export function statusHeadline(kind: "revenue" | "u8", statusValue: CheckStatus, text: StageOneText) {
@@ -276,6 +300,17 @@ export function getU8Control(summary: ValidationSummary): U8ControlCheck {
       diffControlVsTarget: NaN,
       status: "pending",
       sheetRows: []
+    }
+  );
+}
+
+export function getPayrollHeadcount(summary: ValidationSummary): PayrollHeadcountSummary {
+  return (
+    summary.payrollHeadcount ?? {
+      formal: NaN,
+      intern: NaN,
+      outsourced: NaN,
+      total: NaN
     }
   );
 }

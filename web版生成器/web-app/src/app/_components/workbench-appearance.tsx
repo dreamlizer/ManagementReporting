@@ -76,7 +76,7 @@ export function useWorkbenchAppearance(defaultTheme: ThemeKey = "consult", defau
     window.localStorage.setItem("st-report-font", font);
   }, [font, loaded, theme]);
 
-  return { theme, setTheme, font, setFont };
+  return { theme, setTheme, font, setFont, appearanceReady: loaded };
 }
 
 export function WorkbenchAppearanceSettings({

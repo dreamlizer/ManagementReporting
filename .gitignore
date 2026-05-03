@@ -30,6 +30,8 @@ _tmp*.py
 # Local data / generated artifacts / spreadsheet templates
 原始数据/
 生成文件/
+历史记录/
+交付版/
 美式报表转换/
 workbuddy code/
 *.xls
@@ -43,3 +45,13 @@ workbuddy code/
 _u8_3_copy.xlsx
 11c5198a6d0a2fa55dcc2d4c55f37f5c.jpg
 项目编程原则.md
+.codex-run/
+.chrome-logo-preview*/
+sequelmedia-*-preview*.png
+
+# Web generator local runtime outputs
+web版生成器/历史记录/
+web版生成器/交付版/
+web版生成器/web-app/.codex-run/
+web版生成器/web-app/.test-build/
+web版生成器/web-app/.next-dev-codex*.log

@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 
-from build_dept_monthly_from_files import payroll_source_totals
 from data_loader import load_legal_entity_payroll
+from payroll_summary import payroll_headcount_summary, payroll_source_totals
 
 
 def parse_args() -> argparse.Namespace:
@@ -32,6 +32,7 @@ def main() -> None:
     args = parse_args()
     payroll_raw = load_legal_entity_payroll(args.year, args.month, payroll_file=args.payroll)
     totals = payroll_source_totals(payroll_raw)
+    headcount = payroll_headcount_summary(payroll_raw)
     summary = {
         "generatedFile": "",
         "generatedAt": "",
@@ -42,12 +43,13 @@ def main() -> None:
             row("法人表-社保", float(totals.get("社保", 0.0))),
             row("法人表-奖惩基金", float(totals.get("奖惩基金", 0.0))),
         ],
+        "payrollHeadcount": headcount,
         "notes": ["当前为单文件预校模式，仅校验法人表映射口径，不生成部门明细Excel。"],
     }
     if args.summary_json:
-        print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True))
+        print("SUMMARY_JSON:" + json.dumps(summary, ensure_ascii=True, allow_nan=False))
     else:
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        print(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

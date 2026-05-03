@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const DIR_RAW = "\u539f\u59cb\u6570\u636e";
+const DIR_TEMPLATES = "templates";
 const FILE_ACCOUNT = "\u79d1\u76ee\u5bf9\u5e94.xlsx";
 
 export async function POST(req: Request) {
@@ -33,9 +33,9 @@ export async function POST(req: Request) {
     const u8Path = path.join(tmpDir, normalizeFileName(u8.name || "u8.xlsx"));
     await saveUpload(u8, u8Path);
 
-    const { projectRoot, workspaceRoot, scriptsDir } = getProjectPaths();
+    const { projectRoot, scriptsDir } = getProjectPaths();
     const scriptPath = path.join(scriptsDir, "u8_preview_from_file.py");
-    const accountMappingPath = path.join(workspaceRoot, DIR_RAW, FILE_ACCOUNT);
+    const accountMappingPath = path.join(projectRoot, DIR_TEMPLATES, FILE_ACCOUNT);
     const entityMappingPath = getEntityMappingPath(projectRoot);
 
     const requiredPaths = [

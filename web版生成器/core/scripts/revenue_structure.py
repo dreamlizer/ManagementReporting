@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import math
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Tuple
 
@@ -15,6 +16,7 @@ from rule_constants import (
     REVENUE_SOURCE_SHEETS,
     revenue_publish_metric_for_month,
 )
+from demo_mapping import revenue_group_display_name
 
 
 class RevenueStructureError(RuntimeError):
@@ -47,11 +49,13 @@ def normalize_text(value: Any) -> str:
 
 
 def safe_num(value: Any) -> float:
-    if isinstance(value, (int, float)):
-        return float(value)
     try:
-        text = normalize_text(value).replace(",", "")
-        return float(text) if text else 0.0
+        if isinstance(value, (int, float)):
+            number = float(value)
+        else:
+            text = normalize_text(value).replace(",", "")
+            number = float(text) if text else 0.0
+        return number if math.isfinite(number) else 0.0
     except Exception:
         return 0.0
 
@@ -67,16 +71,17 @@ def _contains_all(text: str, tokens: Iterable[str]) -> bool:
 
 
 def _month_publish_match(month: int) -> Callable[[str], bool]:
-    month_tokens = (f"{month}月", f"{month}月份", f"{month:02d}月", f"{month:02d}月份")
     excluded_tokens = ("成本", "返点", "率", "日期")
+    month_pattern = re.compile(rf"(^|[^0-9])0?{month}月份?($|[^0-9])")
+    year_month_pattern = re.compile(rf"\d{{4}}[-年/]?0?{month}月份?($|[^0-9])")
 
     def match(text: str) -> bool:
-        has_month = any(token in text for token in month_tokens)
+        has_month = bool(month_pattern.search(text) or year_month_pattern.search(text))
         if not has_month:
             return False
         if "合计" in text or "总计" in text or any(token in text for token in excluded_tokens):
             return False
-        return "发布额" in text or bool(re.search(r"\d{4}[-年/]?\d{1,2}月", text))
+        return "发布额" in text or bool(year_month_pattern.search(text))
 
     return match
 
@@ -134,10 +139,14 @@ def _find_column(header_values: List[Any], key: str) -> int:
     raise RevenueStructureError(f"“{label}”列匹配到多个位置（第{columns}列），请确认表头是否重复")
 
 
-def detect_revenue_columns(df: pd.DataFrame, sheet_name: str) -> RevenueColumns:
+def detect_revenue_columns(
+    df: pd.DataFrame,
+    sheet_name: str,
+    biz_level_override: int | None = None,
+) -> RevenueColumns:
     header_row = _find_header_row(df)
     header_values = [df.iloc[header_row, col_idx] for col_idx in range(len(df.columns))]
-    level_col = REVENUE_BIZ_LEVEL_COL_BY_SHEET.get(sheet_name, 1)
+    level_col = biz_level_override or REVENUE_BIZ_LEVEL_COL_BY_SHEET.get(sheet_name, 1)
     level_key = f"level_{level_col}"
 
     try:
@@ -232,7 +241,7 @@ def revenue_group_source_panels(
                 source_cost += safe_num(revenue_raw.get((sheet, biz, metric), 0))
         panels.append(
             {
-                "name": str(spec["name"]),
+                "name": revenue_group_display_name(revenue_raw, str(spec["name"])),
                 "sourcePublish": source_publish,
                 "sourceCost": source_cost,
             }

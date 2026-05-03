@@ -79,7 +79,7 @@ export function useWorkbenchPreferences<T extends string>({
     window.localStorage.setItem("st-report-font", font);
   }, [font, loaded, locale, localeStorageKey, theme]);
 
-  return { locale, setLocale, theme, setTheme, font, setFont };
+  return { locale, setLocale, theme, setTheme, font, setFont, appearanceReady: loaded };
 }
 
 export function WorkbenchPreferencesSettings<T extends string>({

@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowIcon } from "../_components/arrow-icon";
 import { HomeIcon } from "../_components/home-icon";
 import { WorkbenchAppearanceSettings, useWorkbenchAppearance } from "../_components/workbench-appearance";
@@ -106,6 +106,27 @@ type DashboardRouteParams = {
   routeMonth: number;
 };
 
+type DashboardPreviewMode = "desktop" | "mobile";
+
+type SaveFileWritable = {
+  write: (data: Blob) => Promise<void> | void;
+  close: () => Promise<void> | void;
+};
+
+type SaveFileHandle = {
+  createWritable: () => Promise<SaveFileWritable>;
+};
+
+type WindowWithSavePicker = Window & {
+  showSaveFilePicker?: (options: {
+    suggestedName?: string;
+    types?: Array<{
+      description: string;
+      accept: Record<string, string[]>;
+    }>;
+  }) => Promise<SaveFileHandle>;
+};
+
 const CHART_COLORS = [
   "var(--chart-publish)",
   "var(--chart-gross)",
@@ -134,9 +155,25 @@ function fmtPct(value: NullableNumber) {
 
 function fmtCount(value: NullableNumber) {
   if (value === null || !Number.isFinite(value)) return "--";
-  return value.toLocaleString("zh-CN", {
-    maximumFractionDigits: value % 1 === 0 ? 0 : 1
+  return Math.round(value).toLocaleString("zh-CN", {
+    maximumFractionDigits: 0
   });
+}
+
+function fmtDashboardGeneratedAt(value: string) {
+  const normalized = value.replace(/\.(\d{3})\d+/, ".$1");
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 16).replace("T", " ");
+  return date
+    .toLocaleString("zh-CN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    })
+    .replaceAll("/", "-");
 }
 
 function toneFor(value: NullableNumber, goodWhenPositive = true) {
@@ -157,6 +194,27 @@ function profitSeriesLabel(points: TrendPoint[]) {
   return "净利润";
 }
 
+function waterfallDisplayName(item: WaterfallItem) {
+  if (item.kind !== "result") return item.name;
+  return item.value < 0 ? "净亏损" : "净利润";
+}
+
+function waterfallLabelLines(label: string, compact: boolean) {
+  if (!compact) return [label];
+  const compactLabels: Record<string, string[]> = {
+    销售成本: ["销售", "成本"],
+    销售毛利: ["销售", "毛利"],
+    人力成本: ["人力", "成本"],
+    其他运营费用: ["其他", "运营", "费用"],
+    其他收支: ["其他", "收支"]
+  };
+  return compactLabels[label] ?? [label];
+}
+
+function waterfallCompactLabel(label: string) {
+  return label.replace("其他运营费用", "运营费用");
+}
+
 function buildFormData(year: string, month: MonthNumber, files: Partial<Record<MonthNumber, File>>) {
   const formData = new FormData();
   formData.append("year", year);
@@ -166,6 +224,153 @@ function buildFormData(year: string, month: MonthNumber, files: Partial<Record<M
     if (file) formData.append(`month${item}`, file);
   }
   return formData;
+}
+
+function waitForPaint() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
+function sanitizeFileName(value: string) {
+  return value.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "");
+}
+
+function getDashboardExportBackground() {
+  const shell = document.querySelector(".appShell");
+  const styles = shell ? getComputedStyle(shell) : getComputedStyle(document.documentElement);
+  return styles.getPropertyValue("--bg1").trim() || "#f5efe7";
+}
+
+function isAbortError(error: unknown) {
+  return (error instanceof DOMException || error instanceof Error) && error.name === "AbortError";
+}
+
+async function saveBlobAsJpeg(blob: Blob, fileName: string) {
+  const picker = (window as WindowWithSavePicker).showSaveFilePicker;
+
+  if (picker) {
+    const handle = await picker({
+      suggestedName: fileName,
+      types: [
+        {
+          description: "JPEG 图片",
+          accept: {
+            "image/jpeg": [".jpg", ".jpeg"]
+          }
+        }
+      ]
+    });
+    const writable = await handle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function canvasToJpegBlob(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+        reject(new Error("图片生成失败。"));
+      },
+      "image/jpeg",
+      0.94
+    );
+  });
+}
+
+function srgbComponentToByte(value: string) {
+  const parsed = Number.parseFloat(value);
+  if (!Number.isFinite(parsed)) return 0;
+  const normalized = value.endsWith("%") ? parsed / 100 : parsed;
+  return Math.max(0, Math.min(255, Math.round(normalized * 255)));
+}
+
+function normalizeExportColor(value: string) {
+  const match = value.match(/^color\(srgb\s+([^\)]+)\)$/i);
+  if (!match) return value;
+
+  const parts = match[1].replace(/\s*\/\s*/, " / ").split(/\s+/).filter(Boolean);
+  const [red, green, blue] = parts;
+  const slashIndex = parts.indexOf("/");
+  const alpha = slashIndex >= 0 ? Number.parseFloat(parts[slashIndex + 1]) : 1;
+  const rgb = [red, green, blue].map(srgbComponentToByte);
+  if (Number.isFinite(alpha) && alpha < 1) {
+    return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.max(0, Math.min(1, alpha))})`;
+  }
+  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+}
+
+function resolveExportPaint(value: string, scope: HTMLElement) {
+  if (!value || value.startsWith("url(")) return value;
+  if (!value.includes("var(") && !value.includes("color-mix(")) return normalizeExportColor(value);
+
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  scope.appendChild(probe);
+  const resolved = getComputedStyle(probe).color.trim();
+  probe.remove();
+  return normalizeExportColor(resolved || value);
+}
+
+function inlineSvgPaintForExport(root: HTMLElement) {
+  const exportStyles: Array<{
+    attr: string;
+    css: string;
+    paint?: boolean;
+  }> = [
+    { attr: "fill", css: "fill", paint: true },
+    { attr: "stroke", css: "stroke", paint: true },
+    { attr: "stroke-width", css: "stroke-width" },
+    { attr: "stroke-linecap", css: "stroke-linecap" },
+    { attr: "stroke-linejoin", css: "stroke-linejoin" },
+    { attr: "stroke-dasharray", css: "stroke-dasharray" },
+    { attr: "opacity", css: "opacity" }
+  ];
+  const changes: Array<{
+    element: SVGElement;
+    attr: string;
+    value: string | null;
+  }> = [];
+
+  root.querySelectorAll<SVGElement>("svg *").forEach((element) => {
+    const styles = getComputedStyle(element);
+    exportStyles.forEach(({ attr, css, paint }) => {
+      const rawValue = styles.getPropertyValue(css).trim();
+      const value = paint ? resolveExportPaint(rawValue, root) : rawValue;
+      if (!value || value === "rgba(0, 0, 0, 0)") return;
+      changes.push({
+        element,
+        attr,
+        value: element.getAttribute(attr)
+      });
+      element.setAttribute(attr, value);
+    });
+  });
+
+  return () => {
+    changes.forEach(({ element, attr, value }) => {
+      if (value === null) {
+        element.removeAttribute(attr);
+        return;
+      }
+      element.setAttribute(attr, value);
+    });
+  };
 }
 
 function MetricCard({
@@ -238,14 +443,16 @@ function ComparisonCard({
 function KpiNumber({
   value,
   unit,
-  tone = "neutral"
+  tone = "neutral",
+  className = ""
 }: {
   value: string;
   unit?: string;
   tone?: "neutral" | "positive" | "negative";
+  className?: string;
 }) {
   return (
-    <div className={`dashKpiNumber ${tone}`}>
+    <div className={`dashKpiNumber ${tone} ${className}`.trim()}>
       <div>
         <strong>{value}</strong>
         {unit ? <em>{unit}</em> : null}
@@ -271,10 +478,15 @@ function KpiCard({
   );
 }
 
-function TrendChart({ points }: { points: TrendPoint[] }) {
-  const width = 720;
-  const height = 280;
-  const pad = { left: 44, right: 24, top: 24, bottom: 48 };
+function TrendChart({ points, compact = false }: { points: TrendPoint[]; compact?: boolean }) {
+  const width = compact ? 372 : 720;
+  const denseCompact = compact && points.length >= 10;
+  const height = compact ? 238 : 280;
+  const pad = denseCompact
+    ? { left: 24, right: 10, top: 22, bottom: 34 }
+    : compact
+      ? { left: 30, right: 14, top: 22, bottom: 38 }
+      : { left: 44, right: 24, top: 24, bottom: 48 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   const maxValue = Math.max(
@@ -284,15 +496,19 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
   const minValue = Math.min(0, ...points.map((point) => point.profit));
   const valueSpan = Math.max(1, maxValue - minValue);
   const step = points.length > 1 ? plotW / points.length : plotW;
-  const barW = Math.min(34, Math.max(20, step * 0.24));
-  const barGap = Math.max(7, barW * 0.26);
+  const barW = Math.min(denseCompact ? 8 : compact ? 16 : 34, Math.max(denseCompact ? 5.5 : compact ? 7 : 20, step * (denseCompact ? 0.2 : compact ? 0.18 : 0.24)));
+  const barGap = Math.max(denseCompact ? 2.2 : compact ? 3 : 7, barW * (denseCompact ? 0.42 : 0.26));
+  const barRadius = denseCompact ? 3 : 5;
+  const dotRadius = denseCompact ? 3.4 : 4.5;
+  const labelY = denseCompact ? height - 14 : height - 18;
   const xAt = (index: number) => pad.left + step * index + step / 2;
   const yFor = (value: number) => pad.top + ((maxValue - value) / valueSpan) * plotH;
   const zeroY = yFor(0);
   const linePoints = points.map((point, index) => `${xAt(index)},${yFor(point.profit)}`).join(" ");
+  const latestIndex = points.length - 1;
 
   return (
-    <svg className="trendChart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="月度发布额和净利润趋势">
+    <svg className={`trendChart ${compact ? "compact" : ""} ${denseCompact ? "dense" : ""}`} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="月度发布额和净利润趋势">
       <line x1={pad.left} y1={zeroY} x2={width - pad.right} y2={zeroY} className="chartAxis" />
       {[0.25, 0.5, 0.75, 1].map((tick) => {
         const y = pad.top + plotH - tick * plotH;
@@ -306,11 +522,13 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
         const grossH = zeroY - grossY;
         return (
           <g key={point.month}>
-            <rect x={x - barGap / 2 - barW} y={publishY} width={barW} height={publishH} rx="5" className="publishBar" />
-            <rect x={x + barGap / 2} y={grossY} width={barW} height={grossH} rx="5" className="grossBar" />
-            <text x={x} y={height - 22} textAnchor="middle" className="chartLabel">
-              {point.month}月
-            </text>
+            <rect x={x - barGap / 2 - barW} y={publishY} width={barW} height={publishH} rx={barRadius} className="publishBar" />
+            <rect x={x + barGap / 2} y={grossY} width={barW} height={grossH} rx={barRadius} className="grossBar" />
+            {!compact || points.length <= 6 || index === 0 || index === latestIndex || point.month % 3 === 0 ? (
+              <text x={x} y={labelY} textAnchor="middle" className="chartLabel">
+                {point.month}月
+              </text>
+            ) : null}
           </g>
         );
       })}
@@ -318,12 +536,15 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
       {points.map((point, index) => {
         const x = xAt(index);
         const y = yFor(point.profit);
+        const showValue = !compact || index === latestIndex;
         return (
           <g key={`${point.month}-profit`}>
-            <text x={x} y={Math.max(14, y - 12)} textAnchor="middle" className="profitPointValue">
-              {fmtWan(point.profit)}
-            </text>
-            <circle cx={x} cy={y} r="4.5" className="profitDot" />
+            {showValue ? (
+              <text x={x} y={Math.max(14, y - 12)} textAnchor="middle" className="profitPointValue">
+                {fmtWan(point.profit)}
+              </text>
+            ) : null}
+            <circle cx={x} cy={y} r={dotRadius} className="profitDot" />
           </g>
         );
       })}
@@ -377,14 +598,14 @@ function DonutChart({ segments }: { segments: PieSegment[] }) {
   );
 }
 
-function WaterfallChart({ items }: { items: WaterfallItem[] }) {
+function WaterfallChart({ items, compact = false }: { items: WaterfallItem[]; compact?: boolean }) {
   if (items.length === 0) {
     return <div className="waterfallEmpty">暂无可拆解数据</div>;
   }
 
-  const width = 760;
-  const height = 330;
-  const pad = { left: 44, right: 24, top: 28, bottom: 62 };
+  const width = compact ? 372 : 760;
+  const height = compact ? 300 : 330;
+  const pad = compact ? { left: 20, right: 14, top: 24, bottom: 72 } : { left: 44, right: 24, top: 28, bottom: 62 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   let running = 0;
@@ -408,13 +629,13 @@ function WaterfallChart({ items }: { items: WaterfallItem[] }) {
   const minValue = Math.min(...scaleValues);
   const valueSpan = Math.max(1, maxValue - minValue);
   const step = plotW / Math.max(1, bars.length);
-  const barW = Math.min(66, Math.max(38, step * 0.55));
+  const barW = Math.min(compact ? 30 : 66, Math.max(compact ? 16 : 38, step * (compact ? 0.42 : 0.55)));
   const xAt = (index: number) => pad.left + step * index + step / 2;
   const yFor = (value: number) => pad.top + ((maxValue - value) / valueSpan) * plotH;
   const zeroY = yFor(0);
 
   return (
-    <svg className="waterfallChart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="利润拆解瀑布图">
+    <svg className={`waterfallChart ${compact ? "compact" : ""}`} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="利润拆解瀑布图">
       <defs>
         <pattern id="waterfallExpensePattern" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
           <rect width="10" height="10" className="waterfallPatternExpenseBase" />
@@ -442,9 +663,12 @@ function WaterfallChart({ items }: { items: WaterfallItem[] }) {
         const bottomValue = Math.min(bar.start, bar.end);
         const y = yFor(topValue);
         const h = Math.max(3, yFor(bottomValue) - y);
-        const valueY = bar.value >= 0 ? y - 8 : y + h + 18;
+        const labelY = compact ? height - (bar.index % 2 === 0 ? 34 : 16) : height - 26;
+        const rawValueY = bar.value >= 0 ? y - 8 : y + h + 18;
+        const valueY = compact && bar.value < 0 ? Math.min(rawValueY, height - 52) : rawValueY;
         const resultTone = bar.kind === "result" ? (bar.value < 0 ? "negativeResult" : "positiveResult") : "";
-        const displayName = bar.kind === "result" ? (bar.value < 0 ? "净亏损" : "净利润") : bar.name;
+        const displayName = waterfallDisplayName(bar);
+        const labelLines = compact ? [waterfallCompactLabel(displayName)] : waterfallLabelLines(displayName, compact);
         return (
           <g key={bar.name}>
             <rect x={x} y={y} width={barW} height={h} rx="6" className={`waterfallBar ${bar.kind} ${resultTone}`} />
@@ -456,8 +680,12 @@ function WaterfallChart({ items }: { items: WaterfallItem[] }) {
             >
               {fmtWan(bar.value)}
             </text>
-            <text x={xAt(bar.index)} y={height - 26} textAnchor="middle" className="waterfallLabel">
-              {displayName}
+            <text x={xAt(bar.index)} y={labelY} textAnchor="middle" className="waterfallLabel">
+              {labelLines.map((line, lineIndex) => (
+                <tspan key={line} x={xAt(bar.index)} dy={lineIndex === 0 ? 0 : compact ? 12 : 0}>
+                  {line}
+                </tspan>
+              ))}
             </text>
           </g>
         );
@@ -534,7 +762,7 @@ function ExecutiveHighlights({ rows }: { rows: DepartmentRow[] }) {
             </div>
             <div className="departmentFocusMain">
               <strong>{fmtWan(row.publishAmount)}</strong>
-              <em>万元发布额</em>
+              <em>万元</em>
             </div>
             <div className="departmentFocusTrack">
               <i style={{ width: `${(row.publishAmount / maxPublish) * 100}%` }} />
@@ -560,12 +788,29 @@ function ExecutiveHighlights({ rows }: { rows: DepartmentRow[] }) {
   );
 }
 
-function DashboardContent({ data }: { data: DashboardData }) {
+function DashboardContent({
+  data,
+  previewMode,
+  captureRef
+}: {
+  data: DashboardData;
+  previewMode: DashboardPreviewMode;
+  captureRef: RefObject<HTMLDivElement | null>;
+}) {
   const periodLabel = data.months.length > 0 ? `1~${Math.max(...data.months)}月` : "当前期间";
   const periodTitle = data.months.length > 0 ? `${data.year}年${periodLabel}` : `${data.year}年`;
   const headcount = data.headcount;
+  const isMobilePreview = previewMode === "mobile";
   return (
-    <div className="dashboardContent">
+    <div className="dashboardContent" ref={captureRef}>
+      <div className="dashboardMobileHeader">
+        <span>管理看板</span>
+        <div className="dashboardMobileTitleRow">
+          <strong>{periodTitle}</strong>
+          <em>单位：{data.unit || "万元"}</em>
+        </div>
+      </div>
+
       <section className="dashMetricGrid">
         <KpiCard title={`${periodTitle}累计发布额`}>
           <KpiNumber value={fmtWan(data.overview.publishAmount)} unit="万元" />
@@ -579,7 +824,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
         <KpiCard title="人力成本">
           <div className="dashKpiPair">
             <KpiNumber value={fmtWan(data.overview.laborCost)} unit="万元" />
-            <KpiNumber value={fmtCount(headcount?.formal ?? null)} unit="人" />
+            <KpiNumber value={fmtCount(headcount?.formal ?? null)} unit="人" className="count" />
           </div>
         </KpiCard>
         <KpiCard title={data.overview.profit >= 0 ? "净利润" : "净亏损"} tone={toneFor(data.overview.profit, true)}>
@@ -600,7 +845,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
               <span className="legendProfit">{profitSeriesLabel(data.trend)}</span>
             </div>
           </div>
-          <TrendChart points={data.trend} />
+          <TrendChart points={data.trend} compact={isMobilePreview} />
         </section>
 
         <section className="dashPanel piePanel">
@@ -618,7 +863,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
           <div className="dashSectionHead">
             <h2>利润拆解</h2>
           </div>
-          <WaterfallChart items={data.waterfall} />
+          <WaterfallChart items={data.waterfall} compact={isMobilePreview} />
         </section>
       </div>
 
@@ -629,7 +874,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
 
 export default function ManagementDashboardPage() {
   const router = useTransitionRouter();
-  const { theme, setTheme, font, setFont } = useWorkbenchAppearance();
+  const { theme, setTheme, font, setFont, appearanceReady } = useWorkbenchAppearance();
   const draft = useMemo(() => (typeof window === "undefined" ? null : peekStageTwoDraft()), []);
   const [routeParams, setRouteParams] = useState<DashboardRouteParams | null>(null);
   const historyId = routeParams?.historyId ?? null;
@@ -643,6 +888,9 @@ export default function ManagementDashboardPage() {
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [message, setMessage] = useState("正在打开管理看板，请稍候...");
   const [data, setData] = useState<DashboardData | null>(null);
+  const [previewMode, setPreviewMode] = useState<DashboardPreviewMode>("desktop");
+  const [savingImage, setSavingImage] = useState(false);
+  const dashboardCaptureRef = useRef<HTMLDivElement | null>(null);
   const headerMonths = data?.months?.length ? data.months : [month];
   const headerYear = data?.year ? String(data.year) : year;
   const headerEndMonth = Math.max(...headerMonths);
@@ -745,17 +993,84 @@ export default function ManagementDashboardPage() {
     router.push(`/dept-by-month?year=${encodeURIComponent(year)}&month=${month}`);
   }
 
+  async function saveDashboardImage() {
+    const node = dashboardCaptureRef.current;
+    if (!node || !data || savingImage) return;
+
+    setSavingImage(true);
+    try {
+      await document.fonts?.ready;
+      await waitForPaint();
+
+      const rect = node.getBoundingClientRect();
+      const exportArea = Math.max(1, rect.width * rect.height);
+      const targetRatio = previewMode === "mobile" ? 2 : 1.5;
+      const maxPixels = 24_000_000;
+      const pixelRatio = Math.max(1, Math.min(targetRatio, Math.sqrt(maxPixels / exportArea)));
+      const { toCanvas } = await import("html-to-image");
+      const restoreSvgPaint = inlineSvgPaintForExport(node);
+      let blob: Blob;
+      try {
+        const canvas = await toCanvas(node, {
+          pixelRatio,
+          cacheBust: true,
+          backgroundColor: getDashboardExportBackground()
+        });
+        blob = await canvasToJpegBlob(canvas);
+      } finally {
+        restoreSvgPaint();
+      }
+      const suffix = previewMode === "mobile" ? "手机预览" : "电脑预览";
+      await saveBlobAsJpeg(blob, sanitizeFileName(`管理看板-${headerPeriod}-${suffix}.jpg`));
+    } catch (error) {
+      if (!isAbortError(error)) {
+        console.error(error);
+        window.alert("图片保存失败，请稍后重试。");
+      }
+    } finally {
+      setSavingImage(false);
+    }
+  }
+
+  const previewToggle = (
+    <div className="dashboardTitleTools">
+      <button type="button" className="dashboardSaveImageBtn" onClick={saveDashboardImage} disabled={status !== "ok" || !data || savingImage}>
+        {savingImage ? "生成图片中" : "另存图片"}
+      </button>
+      <div className="dashboardPreviewToggle" role="group" aria-label="看板预览模式">
+        <button
+          type="button"
+          className={`dashboardPreviewBtn ${previewMode === "desktop" ? "active" : ""}`}
+          aria-pressed={previewMode === "desktop"}
+          onClick={() => setPreviewMode("desktop")}
+        >
+          电脑预览
+        </button>
+        <button
+          type="button"
+          className={`dashboardPreviewBtn ${previewMode === "mobile" ? "active" : ""}`}
+          aria-pressed={previewMode === "mobile"}
+          onClick={() => setPreviewMode("mobile")}
+        >
+          手机预览
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <WorkbenchFrame
       theme={theme}
       font={font}
       lang="zh-CN"
+      appearanceReady={appearanceReady}
       title={
         <span className="dashboardFrameTitle">
           <span>管理看板</span>
           <em>{headerPeriod}</em>
         </span>
       }
+      titleActions={previewToggle}
       headerClassName="processTopCard"
       topLeading={
         <button type="button" className="settingsBtn subtleLinkBtn homeNavBtn" onClick={backToWorkbench} disabled={leavingHome}>
@@ -776,7 +1091,7 @@ export default function ManagementDashboardPage() {
         </>
       }
     >
-      <section className={`dashboardPage ${status}`}>
+      <section className={`dashboardPage ${status} ${previewMode === "mobile" ? "dashboardPagePreviewMobile" : "dashboardPagePreviewDesktop"}`}>
         {status === "loading" ? (
           <div className="dashStateCard">
             <strong>正在生成</strong>
@@ -791,7 +1106,7 @@ export default function ManagementDashboardPage() {
           </div>
         ) : null}
 
-        {status === "ok" && data ? <DashboardContent data={data} /> : null}
+        {status === "ok" && data ? <DashboardContent data={data} previewMode={previewMode} captureRef={dashboardCaptureRef} /> : null}
       </section>
 
       <WorkbenchAppearanceSettings

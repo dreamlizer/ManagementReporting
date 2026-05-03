@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  PayrollHeadcountSummary,
   RevenuePanel,
   RevenueTotalCheck,
   ResultState,
@@ -20,9 +21,11 @@ type Props = {
   revenueCardPublishTotal: number;
   revenueCardCostTotal: number;
   u8Control: U8ControlCheck;
+  payrollHeadcount: PayrollHeadcountSummary;
   payrollStatus: "pass" | "warn" | "pending";
   tableRows: ValidationRow[];
   fmtNum: (value: number) => string;
+  fmtHeadcount: (value: number) => string;
   fmtCell: (value: string) => string;
   statusHeadline: (kind: "revenue" | "u8", statusValue: "pass" | "warn" | "pending") => string;
   payrollHeadline: (statusValue: "pass" | "warn" | "pending") => string;
@@ -42,9 +45,11 @@ export function StageOneResultPanel({
   revenueCardPublishTotal,
   revenueCardCostTotal,
   u8Control,
+  payrollHeadcount,
   payrollStatus,
   tableRows,
   fmtNum,
+  fmtHeadcount,
   fmtCell,
   statusHeadline,
   payrollHeadline,
@@ -83,6 +88,15 @@ export function StageOneResultPanel({
       return <span className="loadingValue">{parsingLabel}</span>;
     }
     return fmtCell(value);
+  };
+  const renderHeadcountBadge = () => {
+    const hasHeadcount = Number.isFinite(payrollHeadcount.total);
+    return (
+      <span className={`headcountBadge ${hasHeadcount ? "ready" : "pending"}`}>
+        <span>{text.payrollHeadcountTotal}</span>
+        <strong>{hasHeadcount ? `${fmtHeadcount(payrollHeadcount.total)} ${text.headcountUnit}` : pendingValue}</strong>
+      </span>
+    );
   };
   const renderStatus = (statusValue: "pass" | "warn" | "pending") => {
     const mark = companyStatusMark(statusValue);
@@ -267,6 +281,7 @@ export function StageOneResultPanel({
           <div className="u8CheckHead">
             <h3>{text.laborTitle}</h3>
             <div className="headlineActions">
+              {renderHeadcountBadge()}
               <span className={`checkHeadline ${payrollStatus}`}>{payrollHeadline(payrollStatus)}</span>
               {renderEvidence(payrollStatus, payrollEvidence)}
             </div>

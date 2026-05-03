@@ -12,6 +12,11 @@ from rule_constants import (
     NON_OPERATING_SETTLEMENT_COLS,
     PAYROLL_BIZ_DEPT_MAPPING_BY_COL,
     PAYROLL_FUNC_DEPT_MAPPING_BY_COL,
+    PAYROLL_HEADCOUNT_BY_STATUS_KEY,
+    PAYROLL_HEADCOUNT_KEY,
+    PAYROLL_HEADCOUNT_ROW_LABELS,
+    PAYROLL_HEADCOUNT_ROWS,
+    PAYROLL_HEADCOUNT_STATUS_TO_ROW,
     PAYROLL_KEY_BASE,
     PAYROLL_KEY_COMMISSION,
     PAYROLL_KEY_LAYOFF,
@@ -26,9 +31,16 @@ from rule_constants import (
     PAYROLL_SB_KEYS,
     PAYROLL_TARGET_COLS,
     PAYROLL_WRITE_ROWS,
+    REVENUE_BUSINESS_GROUPS,
     REVENUE_ROW_MAPPING,
     revenue_metric_map_for_month,
     U8_WRITE_ROWS,
+)
+from demo_mapping import (
+    DEMO_SETTLEMENT_GROUP_DISPLAY_CELLS,
+    revenue_is_demo,
+    revenue_group_display_name,
+    revenue_pair_display_name,
 )
 from u8_rules import load_entity_mapping_config
 
@@ -38,6 +50,7 @@ OUTPUT_DIR = BASE_DIR / "决算报表" / "2026年"
 REPORT_FONT_NAME = "Microsoft YaHei"
 REPORT_NUM_FONT_NAME = "Times New Roman"
 REPORT_NUM_FMT = '#,##0.00;[Red](#,##0.00);"-"'
+REPORT_HEADCOUNT_FMT = '#,##0;[Red](#,##0);"-"'
 DEBUG_LOG = os.environ.get("ST_REPORT_DEBUG") == "1"
 
 
@@ -69,7 +82,7 @@ def apply_sheet_font(ws):
     for row in ws.iter_rows():
         for cell in row:
             if cell.value is not None:
-                target_font = REPORT_NUM_FONT_NAME if cell.number_format == REPORT_NUM_FMT else REPORT_FONT_NAME
+                target_font = REPORT_NUM_FONT_NAME if cell.number_format in (REPORT_NUM_FMT, REPORT_HEADCOUNT_FMT) else REPORT_FONT_NAME
                 cell.font = clone_font(cell.font, name=target_font, scheme=None)
 
 
@@ -142,6 +155,22 @@ def get_revenue_metric_map(month):
     return revenue_metric_map_for_month(month)
 
 
+def _revenue_source_label(monthly_revenue, sheet_name, biz_type):
+    display_sheet = revenue_group_display_name(monthly_revenue, sheet_name)
+    display_biz = revenue_pair_display_name(monthly_revenue, sheet_name, biz_type)
+    return f"{display_sheet}-{display_biz}"
+
+
+def apply_demo_revenue_display_names(ws, monthly_revenue):
+    if not revenue_is_demo(monthly_revenue):
+        return
+    for cell_ref, value in DEMO_SETTLEMENT_GROUP_DISPLAY_CELLS.items():
+        ws[cell_ref] = value
+    for spec in REVENUE_BUSINESS_GROUPS:
+        for col_letter, (sheet_name, biz_type) in zip(spec["cols"], spec["pairs"]):
+            ws[f"{col_letter}5"] = revenue_pair_display_name(monthly_revenue, sheet_name, biz_type)
+
+
 def aggregate_payroll_by_target(payroll_raw):
     """
     按 Workbody 当前落表规则，把法人表数据精确汇总到部门明细目标列。
@@ -181,10 +210,56 @@ def aggregate_payroll_by_target(payroll_raw):
     return target_data, used_depts
 
 
+def aggregate_payroll_headcount_by_target(payroll_raw):
+    """
+    按法人表人工费用同一套部门映射，把人数汇总到部门明细目标列。
+    Row65=正式，Row66=实习，Row67=外包/兼职/临时聘用。
+    """
+    target_data = {
+        col: {row_num: 0.0 for row_num in PAYROLL_HEADCOUNT_ROWS}
+        for col in PAYROLL_TARGET_COLS
+    }
+    used_depts = set()
+
+    def collect_headcounts(dept_names):
+        metrics = {row_num: 0.0 for row_num in PAYROLL_HEADCOUNT_ROWS}
+        for dept_name in dept_names:
+            data = payroll_raw.get(dept_name)
+            if not data:
+                continue
+            by_status = data.get(PAYROLL_HEADCOUNT_BY_STATUS_KEY)
+            dept_total = 0.0
+            if isinstance(by_status, dict):
+                for status, row_num in PAYROLL_HEADCOUNT_STATUS_TO_ROW.items():
+                    value = safe_num(by_status.get(status, 0))
+                    metrics[row_num] += value
+                    dept_total += value
+            else:
+                dept_total = safe_num(data.get(PAYROLL_HEADCOUNT_KEY, 0))
+                metrics[PAYROLL_HEADCOUNT_STATUS_TO_ROW["formal"]] += dept_total
+            if abs(dept_total) > 0:
+                used_depts.add(dept_name)
+        return metrics
+
+    for target_col, (_, dept_list) in PAYROLL_BIZ_DEPT_MAPPING_BY_COL.items():
+        target_data[target_col] = collect_headcounts(dept_list)
+    for target_col, (_, dept_name) in PAYROLL_FUNC_DEPT_MAPPING_BY_COL.items():
+        target_data[target_col] = collect_headcounts([dept_name])
+
+    return target_data, used_depts
+
+
 def summarize_payroll_target_data(target_data):
     return {
         label: sum(safe_num(metrics.get(label, 0)) for metrics in target_data.values())
         for label in PAYROLL_ROW_LABELS.values()
+    }
+
+
+def summarize_payroll_headcount_data(target_data):
+    return {
+        row_num: sum(safe_num(metrics.get(row_num, 0)) for metrics in target_data.values())
+        for row_num in PAYROLL_HEADCOUNT_ROWS
     }
 
 
@@ -251,7 +326,7 @@ def build_revenue_intermediate_sheet(
         sheet_name_src, biz_type = source_headers[col_letter]
         col_idx = start_col + offset
         excel_col = openpyxl.utils.get_column_letter(col_idx)
-        label = f"{sheet_name_src}-{biz_type}"
+        label = _revenue_source_label(monthly_revenue, sheet_name_src, biz_type)
         ws.column_dimensions[excel_col].width = max(14, min(20, len(label) + 2))
     total_col = start_col + len(target_cols)
     detail_col = total_col + 1
@@ -265,7 +340,10 @@ def build_revenue_intermediate_sheet(
         cell.font = Font(name=REPORT_FONT_NAME, bold=True, color="5B6B7A")
         cell.alignment = Alignment(horizontal="center")
 
-    headers = ["指标名称", "模板行"] + [f"{source_headers[col][0]}-{source_headers[col][1]}" for col in target_cols] + ["来源合计", "部门明细", "差额"]
+    headers = ["指标名称", "模板行"] + [
+        _revenue_source_label(monthly_revenue, source_headers[col][0], source_headers[col][1])
+        for col in target_cols
+    ] + ["来源合计", "部门明细", "差额"]
     for idx, title in enumerate(headers, start=1):
         cell = ws.cell(row=4, column=idx, value=title)
         cell.font = Font(name=REPORT_FONT_NAME, bold=True, color="FFFFFF")
@@ -650,8 +728,10 @@ def build_payroll_intermediate_sheet(
     stripe_fill = PatternFill("solid", fgColor="FAFCFE")
 
     target_data, used_depts = aggregate_payroll_by_target(payroll_raw)
+    headcount_data, used_headcount_depts = aggregate_payroll_headcount_by_target(payroll_raw)
     ordered_targets = list(PAYROLL_BIZ_DEPT_MAPPING_BY_COL.items()) + list(PAYROLL_FUNC_DEPT_MAPPING_BY_COL.items())
     target_cols = [col for col, _ in ordered_targets]
+    payroll_rows = list(PAYROLL_WRITE_ROWS) + list(PAYROLL_HEADCOUNT_ROWS)
 
     total_col = 3 + len(target_cols)
     detail_col = total_col + 1
@@ -709,11 +789,22 @@ def build_payroll_intermediate_sheet(
         ws.cell(row=6, column=col_idx).fill = title_fill
         ws.cell(row=6, column=col_idx).border = border
 
-    summary_labels = ["来源工资", "来源社保", "来源部门数"]
+    summary_labels = ["来源工资", "来源社保", "来源人数"]
     for idx, label in enumerate(summary_labels, start=total_col - 2):
         cell = ws.cell(row=2, column=idx, value=label)
         cell.font = Font(name=REPORT_FONT_NAME, bold=True, color="5B6B7A")
         cell.alignment = Alignment(horizontal="center")
+
+    def row_label(row_num):
+        return PAYROLL_ROW_LABELS.get(row_num) or PAYROLL_HEADCOUNT_ROW_LABELS.get(row_num, f"Row{row_num}")
+
+    def row_value(target_col, row_num):
+        if row_num in PAYROLL_HEADCOUNT_ROWS:
+            return safe_num(headcount_data.get(target_col, {}).get(row_num, 0))
+        return safe_num(target_data.get(target_col, {}).get(PAYROLL_ROW_LABELS[row_num], 0))
+
+    def row_number_format(row_num):
+        return REPORT_HEADCOUNT_FMT if row_num in PAYROLL_HEADCOUNT_ROWS else REPORT_NUM_FMT
 
     row_index_by_num = {}
     target_col_to_mid_col = {
@@ -721,19 +812,18 @@ def build_payroll_intermediate_sheet(
         for col_idx, target_col in enumerate(target_cols, start=3)
     }
     data_start_row = 7
-    for offset, row_num in enumerate(PAYROLL_WRITE_ROWS):
+    for offset, row_num in enumerate(payroll_rows):
         excel_row = data_start_row + offset
         row_index_by_num[row_num] = excel_row
-        ws.cell(row=excel_row, column=1, value=PAYROLL_ROW_LABELS[row_num])
+        ws.cell(row=excel_row, column=1, value=row_label(row_num))
         ws.cell(row=excel_row, column=2, value=row_num)
 
         total_refs = []
         detail_refs = []
-        metric_name = PAYROLL_ROW_LABELS[row_num]
         for col_offset, target_col in enumerate(target_cols, start=3):
-            value = safe_num(target_data.get(target_col, {}).get(metric_name, 0))
+            value = row_value(target_col, row_num)
             cell = ws.cell(row=excel_row, column=col_offset, value=value if abs(value) > 0 else None)
-            cell.number_format = REPORT_NUM_FMT
+            cell.number_format = row_number_format(row_num)
             if abs(value) > 0:
                 set_numeric_font(cell)
             total_refs.append(f"{openpyxl.utils.get_column_letter(col_offset)}{excel_row}")
@@ -743,7 +833,7 @@ def build_payroll_intermediate_sheet(
         ws.cell(row=excel_row, column=detail_col, value=f"=SUM({','.join(detail_refs)})")
         ws.cell(row=excel_row, column=diff_col, value=f"={openpyxl.utils.get_column_letter(detail_col)}{excel_row}-{openpyxl.utils.get_column_letter(total_col)}{excel_row}")
         for col_idx in (total_col, detail_col, diff_col):
-            ws.cell(row=excel_row, column=col_idx).number_format = REPORT_NUM_FMT
+            ws.cell(row=excel_row, column=col_idx).number_format = row_number_format(row_num)
             set_numeric_font(ws.cell(row=excel_row, column=col_idx))
 
         for col_idx in range(1, diff_col + 1):
@@ -756,20 +846,24 @@ def build_payroll_intermediate_sheet(
 
     wage_row = row_index_by_num[27]
     social_row = row_index_by_num[29]
+    headcount_rows = [row_index_by_num[row_num] for row_num in PAYROLL_HEADCOUNT_ROWS]
+    total_col_letter = openpyxl.utils.get_column_letter(total_col)
     ws.cell(row=3, column=total_col - 2, value=f"={openpyxl.utils.get_column_letter(total_col)}{wage_row}")
     ws.cell(row=3, column=total_col - 1, value=f"={openpyxl.utils.get_column_letter(total_col)}{social_row}")
-    ws.cell(row=3, column=total_col, value=len(used_depts))
+    headcount_total_refs = ",".join(f"{total_col_letter}{row}" for row in headcount_rows)
+    ws.cell(row=3, column=total_col, value=f"=SUM({headcount_total_refs})")
     for col_idx in range(total_col - 2, total_col + 1):
         cell = ws.cell(row=3, column=col_idx)
         cell.alignment = Alignment(horizontal="center")
-        if col_idx != total_col:
-            cell.number_format = REPORT_NUM_FMT
+        if col_idx == total_col:
+            cell.number_format = REPORT_HEADCOUNT_FMT
             set_numeric_font(cell, bold=True, color="1F4E79")
         else:
-            cell.font = Font(name=REPORT_NUM_FONT_NAME, bold=True, size=12, color="1F4E79")
+            cell.number_format = REPORT_NUM_FMT
+            set_numeric_font(cell, bold=True, color="1F4E79")
 
     apply_sheet_font(ws)
-    apply_numeric_font_range(ws, range(3, diff_col + 1), data_start_row, data_start_row + len(PAYROLL_WRITE_ROWS) - 1)
+    apply_numeric_font_range(ws, range(3, diff_col + 1), data_start_row, data_start_row + len(payroll_rows) - 1)
     apply_numeric_font_range(ws, range(total_col - 2, total_col + 1), 3, 3, bold=True, color="1F4E79")
     ws.freeze_panes = "C7"
     return {
@@ -781,6 +875,7 @@ def build_payroll_intermediate_sheet(
         "detail_col": detail_col,
         "diff_col": diff_col,
         "target_cols": target_cols,
+        "used_depts": sorted(used_depts | used_headcount_depts),
     }
 
 
@@ -1003,7 +1098,7 @@ def build_check_sheet(
 
     payroll_section_row = total_row + 3
     ws.merge_cells(start_row=payroll_section_row, start_column=1, end_row=payroll_section_row, end_column=5)
-    ws.cell(row=payroll_section_row, column=1, value="三、法人表写入核对（单位：元）")
+    ws.cell(row=payroll_section_row, column=1, value="三、法人表金额写入核对（单位：元）")
     ws.cell(row=payroll_section_row, column=1).font = Font(bold=True, color="1F4E79")
     ws.cell(row=payroll_section_row, column=1).fill = section_fill
 
@@ -1017,7 +1112,9 @@ def build_check_sheet(
         cell.border = border
 
     payroll_target_data, _ = aggregate_payroll_by_target(payroll_raw)
+    payroll_headcount_data, _ = aggregate_payroll_headcount_by_target(payroll_raw)
     payroll_source_by_metric = summarize_payroll_target_data(payroll_target_data)
+    payroll_source_by_headcount_row = summarize_payroll_headcount_data(payroll_headcount_data)
     payroll_source_by_row = {
         row_num: payroll_source_by_metric[PAYROLL_ROW_LABELS[row_num]]
         for row_num in PAYROLL_WRITE_ROWS
@@ -1051,6 +1148,43 @@ def build_check_sheet(
             ws.cell(row=payroll_cur, column=c).border = border
         payroll_cur += 1
 
+    headcount_section_row = payroll_cur + 2
+    ws.merge_cells(start_row=headcount_section_row, start_column=1, end_row=headcount_section_row, end_column=5)
+    ws.cell(row=headcount_section_row, column=1, value="四、法人表人数写入核对（单位：人）")
+    ws.cell(row=headcount_section_row, column=1).font = Font(bold=True, color="1F4E79")
+    ws.cell(row=headcount_section_row, column=1).fill = section_fill
+
+    headcount_header_row = headcount_section_row + 1
+    for col, title in zip(("A", "B", "C", "D", "E"), ("行号", "指标名称", "来源值（人）", "部门明细值（人）", "差额")):
+        cell = ws[f"{col}{headcount_header_row}"]
+        cell.value = title
+        cell.font = Font(name=REPORT_FONT_NAME, bold=True, color="FFFFFF")
+        cell.fill = header_fill
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = border
+
+    headcount_start_row = headcount_header_row + 1
+    headcount_cur = headcount_start_row
+    for row_num in PAYROLL_HEADCOUNT_ROWS:
+        ws.cell(row=headcount_cur, column=1, value=row_num)
+        ws.cell(row=headcount_cur, column=2, value=PAYROLL_HEADCOUNT_ROW_LABELS[row_num])
+        if payroll_mid_meta:
+            mid_row = payroll_mid_meta["row_index_by_num"][row_num]
+            ws.cell(row=headcount_cur, column=3, value=f"='{payroll_mid_sheet}'!{payroll_total_col}{mid_row}")
+            ws.cell(row=headcount_cur, column=4, value=f"='{payroll_mid_sheet}'!{payroll_detail_col}{mid_row}")
+        else:
+            ws.cell(row=headcount_cur, column=3, value=payroll_source_by_headcount_row[row_num])
+            detail_terms = [f"'部门明细'!{target_col}{row_num}" for target_col in payroll_headcount_data.keys()]
+            ws.cell(row=headcount_cur, column=4, value=f"=SUM({','.join(detail_terms)})")
+        ws.cell(row=headcount_cur, column=5, value=f"=D{headcount_cur}-C{headcount_cur}")
+        ws.cell(row=headcount_cur, column=1).alignment = Alignment(horizontal="center")
+        for c in (3, 4, 5):
+            ws.cell(row=headcount_cur, column=c).number_format = REPORT_HEADCOUNT_FMT
+            set_numeric_font(ws.cell(row=headcount_cur, column=c))
+        for c in range(1, 6):
+            ws.cell(row=headcount_cur, column=c).border = border
+        headcount_cur += 1
+
     apply_sheet_font(ws)
     apply_numeric_font_range(ws, (2, 3, 4), r1, r3)
     apply_numeric_font_range(ws, (3, 4, 5), start_row, total_row)
@@ -1058,6 +1192,7 @@ def build_check_sheet(
     apply_numeric_font_range(ws, (3, 4, 5), sum_row, sum_row, bold=True, color="FFFFFF", underline="singleAccounting")
     apply_numeric_font_range(ws, (3, 4, 5), total_row, total_row, bold=True, color="FFFFFF", underline="doubleAccounting")
     apply_numeric_font_range(ws, (3, 4, 5), payroll_start_row, payroll_cur - 1)
+    apply_numeric_font_range(ws, (3, 4, 5), headcount_start_row, headcount_cur - 1)
 # ============================================================
 # U8费用按决算科目汇总（仅U8数据，不含法人表）
 # ============================================================
@@ -1100,6 +1235,9 @@ def fill_template(
     
     wb = openpyxl.load_workbook(str(template_path))
     ws = wb['部门明细']
+    apply_demo_revenue_display_names(ws, monthly_revenue)
+    if "终" in wb.sheetnames:
+        apply_demo_revenue_display_names(wb["终"], monthly_revenue)
     
     # 读取部门映射配置
     config_path = Path(entity_mapping_path) if entity_mapping_path else (Path(__file__).parent.parent / "config" / "entity_mapping.yaml")
@@ -1171,10 +1309,21 @@ def fill_template(
     
     # 2b. 法人表写入口径 → 从法人表中间表按目标列/目标行取数
     payroll_target_cols = sorted(payroll_mid_meta["target_cols"], key=openpyxl.utils.column_index_from_string)
+    headcount_formula_cols = {"S", "AG", "AI"}
+    for row_num in PAYROLL_HEADCOUNT_ROWS:
+        for col_idx in range(2, openpyxl.utils.column_index_from_string("AI") + 1):
+            col_letter = openpyxl.utils.get_column_letter(col_idx)
+            if col_letter in headcount_formula_cols:
+                continue
+            ws.cell(row=row_num, column=col_idx).value = None
+
     for settlement_col in payroll_target_cols:
         col_idx = openpyxl.utils.column_index_from_string(settlement_col)
         for row_num in PAYROLL_WRITE_ROWS:
             ws.cell(row=row_num, column=col_idx, value=payroll_mid_formula(settlement_col, row_num))
+        for row_num in PAYROLL_HEADCOUNT_ROWS:
+            ws.cell(row=row_num, column=col_idx, value=payroll_mid_formula(settlement_col, row_num))
+            ws.cell(row=row_num, column=col_idx).number_format = REPORT_HEADCOUNT_FMT
     
     # 更新职能部门小计列AG（所有职能部门人力成本合计）
     # 小计 = 人力资源部 + 法务部 + 财务部 + 行政部 + 行政部-残疾人 + 总裁室 + 公司层面
