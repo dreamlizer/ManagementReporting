@@ -406,6 +406,82 @@
   color: color-mix(in srgb, var(--brand) 54%, white);
 }
 
+.homeBudgetStage {
+  gap: 12px;
+}
+
+.homeBudgetFlow {
+  margin-top: 4px;
+}
+
+.homeBudgetCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  height: 100%;
+}
+
+.homeBudgetCard {
+  min-height: 104px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  background:
+    radial-gradient(240px 90px at 0% 0%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 72%),
+    linear-gradient(155deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 46%, white) 100%);
+  padding: 18px;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+
+.homeBudgetCard span {
+  color: color-mix(in srgb, var(--sub) 88%, white);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.homeBudgetCard strong {
+  color: var(--ink);
+  font-size: clamp(18px, 1.35vw, 24px);
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.homeBudgetActionRail {
+  flex-basis: 250px;
+}
+
+.homeBudgetActionGrid {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+
+.homeBudgetBigBtn {
+  width: 100%;
+  min-height: 66px;
+}
+
+.homeBudgetMinorStack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.homeBudgetMinorBtn {
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 10px;
+}
+
+.appShell.theme-night .homeBudgetCard {
+  border-color: color-mix(in srgb, var(--line) 74%, var(--line-strong) 26%);
+  background:
+    radial-gradient(260px 96px at 0% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 72%),
+    linear-gradient(160deg, color-mix(in srgb, var(--panel) 86%, var(--bg1) 14%) 0%, color-mix(in srgb, var(--panel) 94%, var(--bg0) 6%) 100%);
+}
+
 .guideBtn {
   background: color-mix(in srgb, var(--panel) 82%, var(--soft-info) 18%);
 }
@@ -625,5 +701,28 @@
 
   .usageGuideFlow {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 980px) {
+  .homeBudgetFlow {
+    flex-direction: column;
+  }
+
+  .homeBudgetActionRail {
+    flex-basis: auto;
+    justify-content: stretch;
+  }
+}
+
+@media (max-width: 760px) {
+  .homeBudgetCards,
+  .homeBudgetMinorStack {
+    grid-template-columns: 1fr;
+  }
+
+  .homeBudgetCard {
+    min-height: 88px;
+    padding: 16px;
   }
 }

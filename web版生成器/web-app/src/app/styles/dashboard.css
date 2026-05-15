@@ -435,7 +435,6 @@
   width: 100%;
   max-width: 310px;
   justify-self: center;
-  transform: rotate(-90deg);
 }
 
 .donutBase {
@@ -452,8 +451,6 @@
 
 .donutCenterLabel,
 .donutCenterValue {
-  transform: rotate(90deg);
-  transform-origin: 105px 105px;
   fill: var(--ink);
   font-weight: 900;
 }

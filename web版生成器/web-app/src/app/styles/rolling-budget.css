@@ -1,0 +1,324 @@
+.rollingWorkbench {
+  gap: 16px;
+}
+
+.rollingSourcePanel,
+.rollingResultPanel {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+.rollingPanelHead,
+.rollingResultHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.rollingPanelHead h2,
+.rollingResultHead h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.rollingPanelHead p,
+.rollingResultHead p {
+  max-width: 760px;
+  margin: 7px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rollingPanelActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.rollingPrimaryBtn,
+.rollingSecondaryBtn,
+.rollingMiniBtn {
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.rollingPrimaryBtn {
+  min-width: 104px;
+  min-height: 42px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--on-brand);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 92%, white) 0%, color-mix(in srgb, var(--brand-2) 96%, black 4%) 100%);
+  box-shadow: 0 14px 24px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.rollingSecondaryBtn,
+.rollingMiniBtn {
+  min-height: 38px;
+  padding: 0 16px;
+  color: color-mix(in srgb, var(--brand) 72%, var(--ink) 28%);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  background: color-mix(in srgb, var(--panel) 84%, var(--accent-soft) 16%);
+}
+
+.rollingMiniBtn {
+  min-width: 74px;
+  justify-self: end;
+}
+
+.rollingPrimaryBtn:hover,
+.rollingSecondaryBtn:hover,
+.rollingMiniBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 22px color-mix(in srgb, var(--brand) 12%, transparent);
+}
+
+.rollingPrimaryBtn:disabled,
+.rollingSecondaryBtn:disabled,
+.rollingMiniBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+  transform: none;
+  box-shadow: none;
+}
+
+.rollingSourceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rollingSourceCard {
+  border: 1px solid color-mix(in srgb, var(--line) 84%, white);
+  border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--accent-soft) 20%, var(--panel) 80%) 100%);
+  min-height: 178px;
+  padding: 16px;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 12px;
+}
+
+.rollingSourceCard.ready {
+  border-color: color-mix(in srgb, var(--ok) 34%, var(--line) 66%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, white) 0%, color-mix(in srgb, var(--ok) 8%, var(--panel) 92%) 100%);
+}
+
+.rollingSourceTop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.rollingSourceTop > span {
+  width: 34px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent-soft) 82%, white);
+  color: color-mix(in srgb, var(--brand) 72%, var(--ink) 28%);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.rollingSourceTop h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.rollingSourceCard p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.rollingMetricPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-self: end;
+}
+
+.rollingMetricPair > div {
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 88%, white 12%);
+  padding: 10px 12px;
+}
+
+.rollingMetricPair span {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rollingMetricPair strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rollingStatus {
+  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 86%, var(--accent-soft) 14%);
+  color: color-mix(in srgb, var(--sub) 88%, var(--ink) 12%);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rollingStatus.ready {
+  border-color: color-mix(in srgb, var(--ok) 32%, var(--line) 68%);
+  background: color-mix(in srgb, var(--ok) 7%, var(--panel) 93%);
+}
+
+.rollingTableWrap {
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 94%, white 6%);
+}
+
+.rollingResultTable {
+  min-width: 1380px;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.rollingResultTable th,
+.rollingResultTable td {
+  height: 40px;
+  border-right: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  padding: 6px 9px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rollingResultTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  color: color-mix(in srgb, var(--ink) 88%, var(--brand) 12%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 84%, var(--accent-soft) 16%) 0%, var(--panel) 100%);
+  font-weight: 900;
+}
+
+.rollingResultTable thead th.actualMonth {
+  background: color-mix(in srgb, var(--ok) 12%, var(--panel) 88%);
+}
+
+.rollingResultTable th:first-child,
+.rollingResultTable td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 170px;
+  text-align: left;
+  background: color-mix(in srgb, var(--panel) 96%, white 4%);
+}
+
+.rollingResultTable thead th:first-child {
+  z-index: 4;
+}
+
+.rollingResultTable tbody th span {
+  display: inline-block;
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.rollingResultTable tbody th em {
+  margin-left: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.rollingResultTable tbody tr.resultRow th,
+.rollingResultTable tbody tr.resultRow td {
+  background: color-mix(in srgb, var(--soft-warn) 36%, var(--panel) 64%);
+  font-weight: 900;
+}
+
+.rollingResultTable td.negative,
+.rollingResultTable .totalCell.negative {
+  color: color-mix(in srgb, var(--err) 78%, var(--ink) 22%);
+}
+
+.rollingResultTable .totalCell {
+  background: color-mix(in srgb, var(--accent-soft) 42%, var(--panel) 58%);
+  font-weight: 900;
+}
+
+.rollingInfoModal {
+  width: min(640px, calc(100vw - 48px));
+  border: 1px solid color-mix(in srgb, var(--line) 82%, white);
+  border-radius: 18px;
+  background: var(--panel);
+  padding: 20px;
+  box-shadow: 0 24px 80px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+.rollingInfoModal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.rollingInfoModal header span {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.rollingInfoModal p {
+  margin: 10px 0 0;
+  color: var(--sub);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.rollingWorkbench .settingsBtn,
+.rollingWorkbench .homeHistoryBtn {
+  white-space: nowrap;
+}

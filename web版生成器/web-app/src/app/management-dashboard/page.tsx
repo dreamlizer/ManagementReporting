@@ -572,6 +572,7 @@ function DonutChart({ segments }: { segments: PieSegment[] }) {
               cy="105"
               r={radius}
               className="donutSegment"
+              transform="rotate(-90 105 105)"
               stroke={CHART_COLORS[index % CHART_COLORS.length]}
               strokeDasharray={`${dash} ${circumference - dash}`}
               strokeDashoffset={-currentOffset}

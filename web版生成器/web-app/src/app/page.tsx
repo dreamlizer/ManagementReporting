@@ -202,7 +202,7 @@ export default function HomePage() {
   const [stageOneFiles, setStageOneFiles] = useState<Partial<Record<StageOneFileKey, File>>>({});
   const [stageTwoFiles, setStageTwoFiles] = useState<Partial<Record<QuarterMonth, File>>>({});
   const [stageTwoHint, setStageTwoHint] = useState(`当前支持一次拖入 ${cumulativeMonthLabel(defaultStageTwoMonth)} 的部门决算文件。`);
-  const [launchingStage, setLaunchingStage] = useState<"stage1" | "stage2" | null>(null);
+  const [launchingStage, setLaunchingStage] = useState<"stage1" | "stage2" | "budget" | "rolling" | null>(null);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [historyKind, setHistoryKind] = useState<HistoryKind | null>(null);
@@ -434,6 +434,21 @@ export default function HomePage() {
     router.push(`/dept-by-month?year=${encodeURIComponent(stageTwoYear)}&month=${stageTwoMonth}${autoRun}`);
   }
 
+  function launchBudget() {
+    setLaunchingStage("budget");
+    router.push("/budget");
+  }
+
+  function launchBudgetHistory() {
+    setLaunchingStage("budget");
+    router.push("/budget?history=latest");
+  }
+
+  function launchRollingBudget() {
+    setLaunchingStage("rolling");
+    router.push("/rolling-budget");
+  }
+
   function applyStageOneHistory(record: HistoryRecord, loadedFiles: Record<string, File>) {
     const nextFiles: Partial<Record<StageOneFileKey, File>> = {};
     for (const slot of STAGE_ONE_SLOTS) {
@@ -517,7 +532,7 @@ export default function HomePage() {
       }
     >
       <section className="homeOpenStageStack">
-        <article className="panel homeOpenStage">
+        <article className={`panel homeOpenStage ${launchingStage === "stage1" ? "isLaunching" : ""}`}>
           <div className="homeOpenStageHead">
             <div className="homeStageCopy">
               <span className="homeStageNo">01</span>
@@ -611,7 +626,7 @@ export default function HomePage() {
           </div>
         </article>
 
-        <article className="panel homeOpenStage">
+        <article className={`panel homeOpenStage ${launchingStage === "stage2" ? "isLaunching" : ""}`}>
           <div className="homeOpenStageHead">
             <div className="homeStageCopy">
               <span className="homeStageNo">02</span>
@@ -724,6 +739,53 @@ export default function HomePage() {
                 <button type="button" className="homeHistoryBtn primaryHistory" onClick={() => setHistoryKind("dashboard")}>
                   历史管理看板
                 </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article className={`panel homeOpenStage homeBudgetStage ${launchingStage === "budget" || launchingStage === "rolling" ? "isLaunching" : ""}`}>
+          <div className="homeOpenStageHead">
+            <div className="homeStageCopy">
+              <span className="homeStageNo">03</span>
+              <div>
+                <h2>第三阶段 · 年度预算编制与滚动预测</h2>
+              </div>
+            </div>
+          </div>
+
+          <div className="homeStageFlow homeBudgetFlow">
+            <div className="homeStageContent">
+              <div className="homeBudgetCards" aria-label="预算功能入口">
+                <section className="homeBudgetCard">
+                  <span>预算底稿</span>
+                  <strong>收入、成本、人力、费用、利润</strong>
+                </section>
+                <section className="homeBudgetCard">
+                  <span>滚动预测</span>
+                  <strong>预算版本与已决算月份联动</strong>
+                </section>
+                <section className="homeBudgetCard">
+                  <span>历史版本</span>
+                  <strong>草稿、定稿和预测结果留痕</strong>
+                </section>
+              </div>
+            </div>
+
+            <div className="homeRailAction homeBudgetActionRail">
+              <div className="homeBudgetActionGrid">
+                <button type="button" className="homeLaunchBtn homeBudgetBigBtn" onClick={launchBudget} disabled={launchingStage !== null}>
+                  <span>进入预算编制</span>
+                  <ArrowIcon direction="right" />
+                </button>
+                <div className="homeBudgetMinorStack">
+                  <button type="button" className="homeHistoryBtn homeBudgetMinorBtn" onClick={launchBudgetHistory} disabled={launchingStage !== null}>
+                    加载预算历史
+                  </button>
+                  <button type="button" className="homeHistoryBtn primaryHistory homeBudgetMinorBtn" onClick={launchRollingBudget} disabled={launchingStage !== null}>
+                    滚动预测
+                  </button>
+                </div>
               </div>
             </div>
           </div>

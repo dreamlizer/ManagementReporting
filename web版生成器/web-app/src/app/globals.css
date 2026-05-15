@@ -4,5 +4,7 @@
 @import "./styles/dashboard.css";
 @import "./styles/history.css";
 @import "./styles/home.css";
+@import "./styles/budget.css";
+@import "./styles/rolling-budget.css";
 @import "./styles/sweep.css";
 @import "./styles/responsive.css";

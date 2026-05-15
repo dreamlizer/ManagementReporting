@@ -1,0 +1,469 @@
+.budgetWorkbench {
+  gap: 18px;
+}
+
+.budgetUploadPanel,
+.budgetTablePanel,
+.budgetDetailPanel {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+.budgetPanelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.budgetPanelHead h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.budgetPanelHead p {
+  max-width: 780px;
+  margin: 6px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.budgetActionStack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.budgetActionStack button,
+.budgetWorkbench .settingsBtn,
+.budgetWorkbench .homeHistoryBtn,
+.budgetWorkbench .homeLaunchBtn {
+  white-space: nowrap;
+}
+
+.budgetRunBtn {
+  min-width: 148px;
+}
+
+.budgetExportBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.budgetDropGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.budgetDropItem {
+  min-width: 0;
+}
+
+.budgetDropZone {
+  min-height: 132px;
+  gap: 12px;
+  padding: 16px 12px;
+}
+
+.budgetDropZone.hasFile {
+  gap: 8px;
+  min-height: 132px;
+}
+
+.budgetStatus {
+  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 78%, var(--accent-soft) 22%);
+  color: color-mix(in srgb, var(--sub) 86%, var(--ink) 14%);
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.budgetStatus.error {
+  border-color: color-mix(in srgb, var(--err) 44%, var(--line) 56%);
+  background: color-mix(in srgb, var(--err) 10%, var(--panel) 90%);
+  color: color-mix(in srgb, var(--err) 82%, var(--ink) 18%);
+}
+
+.budgetKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.budgetKpi {
+  min-height: 104px;
+  padding: 16px 18px;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+
+.budgetKpi span {
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.budgetKpi strong {
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.budgetTableWrap {
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 94%, white 6%);
+}
+
+.budgetMainTable,
+.budgetDetailTable {
+  min-width: 1380px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.budgetMainTable {
+  width: max-content;
+  min-width: 1320px;
+  table-layout: fixed;
+}
+
+.budgetDetailTable {
+  width: 100%;
+  min-width: 1240px;
+  table-layout: fixed;
+}
+
+.budgetMainTable col.mainSubjectCol {
+  width: 210px;
+}
+
+.budgetMainTable col.mainMonthCol {
+  width: 78px;
+}
+
+.budgetMainTable col.mainTotalCol {
+  width: 102px;
+}
+
+.budgetMainTable col.mainLastYearCol {
+  width: 106px;
+}
+
+.budgetDetailPanel .budgetTableWrap {
+  max-height: 620px;
+}
+
+.budgetMainTable th,
+.budgetMainTable td {
+  height: 36px;
+  border-right: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  padding: 5px 8px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.budgetDetailTable th,
+.budgetDetailTable td {
+  height: 42px;
+  border-right: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  padding: 7px 9px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.budgetMainTable thead th,
+.budgetDetailTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 82%, var(--accent-soft) 18%) 0%, var(--panel) 100%);
+  color: color-mix(in srgb, var(--ink) 88%, var(--brand) 12%);
+  font-weight: 800;
+}
+
+.budgetMainTable th:first-child,
+.budgetDetailTable th:first-child,
+.budgetMainTable td:first-child,
+.budgetDetailTable td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--panel) 96%, white 4%);
+  text-align: left;
+}
+
+.budgetMainTable thead th:first-child,
+.budgetDetailTable thead th:first-child {
+  z-index: 4;
+}
+
+.budgetMainTable tbody th {
+  width: 198px;
+  min-width: 198px;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.budgetSubject {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.budgetSubject > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.budgetSubject em {
+  color: var(--sub);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  flex: 0 0 auto;
+}
+
+.budgetManualCell {
+  width: 104px;
+  min-width: 104px;
+  text-align: center !important;
+}
+
+.budgetManualCell span {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.budgetManualCell input,
+.budgetMonthCell input,
+.budgetTotalCell input,
+.budgetLastYearCell input,
+.budgetDetailTable input,
+.budgetDetailTools input,
+.budgetDetailTools select {
+  width: 100%;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 90%, white 10%);
+  color: var(--ink);
+  padding: 0 8px;
+  font: inherit;
+  text-align: right;
+  outline: none;
+}
+
+.budgetDetailTools input,
+.budgetDetailTools select {
+  width: 178px;
+  text-align: left;
+}
+
+.budgetManualCell input:focus,
+.budgetMonthCell input:focus,
+.budgetTotalCell input:focus,
+.budgetLastYearCell input:focus,
+.budgetDetailTable input:focus,
+.budgetDetailTools input:focus,
+.budgetDetailTools select:focus {
+  border-color: color-mix(in srgb, var(--brand) 72%, var(--line) 28%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
+}
+
+.budgetRow.subtotal th,
+.budgetRow.subtotal td,
+.budgetRow.total th,
+.budgetRow.total td {
+  background: color-mix(in srgb, var(--table-subtotal) 72%, var(--panel) 28%);
+  font-weight: 900;
+}
+
+.budgetRow.subtotal .budgetTotalCell,
+.budgetRow.total .budgetTotalCell {
+  background: color-mix(in srgb, var(--brand) 13%, var(--table-subtotal) 87%);
+}
+
+.budgetRow.total th,
+.budgetRow.total td {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 18%, var(--panel) 82%) 0%, color-mix(in srgb, var(--panel) 88%, var(--accent-soft) 12%) 100%);
+  border-top: 2px solid color-mix(in srgb, var(--brand) 36%, var(--line) 64%);
+}
+
+.budgetRow.total .budgetTotalCell {
+  background: color-mix(in srgb, var(--brand) 18%, var(--panel) 82%);
+}
+
+.budgetTotalCell {
+  min-width: 96px;
+  background: color-mix(in srgb, var(--brand) 7%, var(--panel) 93%);
+  color: color-mix(in srgb, var(--ink) 86%, var(--brand) 14%);
+  font-weight: 800;
+}
+
+.budgetTotalCell input,
+.budgetMonthCell input,
+.budgetLastYearCell input {
+  min-width: 0;
+  height: 28px;
+}
+
+.budgetMonthCell input {
+  padding: 0 6px;
+}
+
+.budgetLastYearCell {
+  min-width: 96px;
+}
+
+.budgetLastYearCell input {
+  color: color-mix(in srgb, var(--ink) 90%, var(--brand) 10%);
+}
+
+.negative {
+  color: color-mix(in srgb, var(--err) 86%, var(--ink) 14%) !important;
+}
+
+.budgetDetailTools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.budgetDetailTable td:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.budgetDetailTable td:nth-child(1),
+.budgetDetailTable td:nth-child(3) {
+  text-align: left;
+}
+
+.budgetDetailTable input {
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+}
+
+.budgetDetailTable col.detailDeptCol {
+  width: 92px;
+}
+
+.budgetDetailTable col.detailCustomerCol {
+  width: 300px;
+}
+
+.budgetDetailTable col.detailBizCol {
+  width: 128px;
+}
+
+.budgetDetailTable col.detailRateCol {
+  width: 86px;
+}
+
+.budgetDetailTable col.detailAmountCol {
+  width: 88px;
+}
+
+.budgetDetailTable col.detailRatioCol {
+  width: 82px;
+}
+
+.budgetDetailTable td:nth-child(5) input,
+.budgetDetailTable td:nth-child(7) input,
+.budgetDetailTable td:nth-child(9) input {
+  max-width: 68px;
+}
+
+.budgetDetailSummaryRow td {
+  position: sticky;
+  top: 42px;
+  z-index: 2;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 13%, var(--panel) 87%) 0%, color-mix(in srgb, var(--table-subtotal) 58%, var(--panel) 42%) 100%) !important;
+  color: color-mix(in srgb, var(--ink) 90%, var(--brand) 10%);
+  font-weight: 900;
+}
+
+.budgetDetailSummaryRow td:first-child {
+  z-index: 3;
+}
+
+.budgetDetailTable tbody tr.deptTone0 td {
+  background: color-mix(in srgb, #f5fbff 70%, var(--panel) 30%);
+}
+
+.budgetDetailTable tbody tr.deptTone1 td {
+  background: color-mix(in srgb, #f9fff5 68%, var(--panel) 32%);
+}
+
+.budgetDetailTable tbody tr.deptTone2 td {
+  background: color-mix(in srgb, #fffaf0 70%, var(--panel) 30%);
+}
+
+.budgetDetailTable tbody tr.deptTone3 td {
+  background: color-mix(in srgb, #f7f6ff 68%, var(--panel) 32%);
+}
+
+.budgetDetailTable tbody tr.deptTone4 td {
+  background: color-mix(in srgb, #f4fffc 68%, var(--panel) 32%);
+}
+
+.budgetDetailTable tbody tr.deptTone5 td {
+  background: color-mix(in srgb, #fff5f7 68%, var(--panel) 32%);
+}
+
+.budgetDetailTable tbody tr:hover td {
+  background: color-mix(in srgb, var(--brand) 8%, var(--panel) 92%);
+}
+
+.budgetEmptyCell {
+  height: 120px !important;
+  color: var(--sub);
+  text-align: center !important;
+}
+
+.appShell.theme-night .budgetTableWrap,
+.appShell.theme-night .budgetStatus,
+.appShell.theme-night .budgetManualCell input,
+.appShell.theme-night .budgetDetailTable input,
+.appShell.theme-night .budgetDetailTools input,
+.appShell.theme-night .budgetDetailTools select {
+  background: color-mix(in srgb, var(--panel) 88%, var(--bg0) 12%);
+}
+
+@media (max-width: 1100px) {
+  .budgetPanelHead,
+  .budgetActionStack,
+  .budgetDetailTools {
+    flex-wrap: wrap;
+  }
+
+  .budgetDropGrid,
+  .budgetKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
